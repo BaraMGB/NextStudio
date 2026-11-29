@@ -10,6 +10,7 @@ countries: ch at de
 "Stop playing" = "Stopp"
 "Sync to song tempo" = "An Songtempo angleichen"
 "Stop" = "Stopp"
+"Quit" = "Beenden"
 "Recording" = "Aufnahme starten"
 "Open settings dialog" = "Einstellungen"
 "Open plugin settings dialog" = "Plugin Einstellungen"

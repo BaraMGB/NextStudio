@@ -34,12 +34,13 @@ HeaderComponent::HeaderComponent(EditViewState &evs, ApplicationViewState &appli
       m_clickButton("Metronome", juce::DrawableButton::ButtonStyle::ImageOnButtonBackgroundOriginalSize),
       m_undoButton("Undo", juce::DrawableButton::ButtonStyle::ImageOnButtonBackgroundOriginalSize),
       m_redoButton("Redo", juce::DrawableButton::ButtonStyle::ImageOnButtonBackgroundOriginalSize),
+      m_quitButton("Quit", juce::DrawableButton::ButtonStyle::ImageOnButtonBackgroundOriginalSize),
       m_edit(evs.m_edit),
       m_applicationState(applicationState),
       m_commandManager(commandManager),
       m_display(evs, applicationState)
 {
-    Helpers::addAndMakeVisible(*this, {&m_stopButton, &m_playButton, &m_recordButton, &m_countInButton, &m_display, &m_clickButton, &m_loopButton, &m_undoButton, &m_redoButton});
+    Helpers::addAndMakeVisible(*this, {&m_stopButton, &m_playButton, &m_recordButton, &m_countInButton, &m_display, &m_clickButton, &m_loopButton, &m_undoButton, &m_redoButton, &m_quitButton});
 
     updateIcons();
 
@@ -51,6 +52,7 @@ HeaderComponent::HeaderComponent(EditViewState &evs, ApplicationViewState &appli
     m_clickButton.addListener(this);
     m_undoButton.addListener(this);
     m_redoButton.addListener(this);
+    m_quitButton.addListener(this);
 
     m_playButton.setTooltip(GUIHelpers::translate("Play", m_editViewState.m_applicationState));
     m_stopButton.setTooltip(GUIHelpers::translate("Stop", m_editViewState.m_applicationState));
@@ -59,6 +61,8 @@ HeaderComponent::HeaderComponent(EditViewState &evs, ApplicationViewState &appli
     m_clickButton.setTooltip(GUIHelpers::translate("Toggle metronome on/off", m_editViewState.m_applicationState));
     m_undoButton.setTooltip(GUIHelpers::translate("Undo", m_editViewState.m_applicationState));
     m_redoButton.setTooltip(GUIHelpers::translate("Redo", m_editViewState.m_applicationState));
+    m_quitButton.setTooltip(GUIHelpers::translate("Quit", m_applicationState) + " ("
+                            + juce::KeyPress('q', juce::ModifierKeys::commandModifier, 0).getTextDescription() + ")");
 
     m_loopRangeWarning.setAllowedPlacement(juce::BubbleComponent::right);
 
@@ -88,6 +92,7 @@ HeaderComponent::~HeaderComponent()
     m_clickButton.removeListener(this);
     m_undoButton.removeListener(this);
     m_redoButton.removeListener(this);
+    m_quitButton.removeListener(this);
 }
 
 void HeaderComponent::updateIcons()
@@ -96,6 +101,7 @@ void HeaderComponent::updateIcons()
     m_btn_col = m_editViewState.m_applicationState.getButtonTextColour();
     GUIHelpers::setDrawableOnButton(m_playButton, BinaryData::play_svg, m_btn_col);
     GUIHelpers::setDrawableOnButton(m_stopButton, BinaryData::stop_svg, m_btn_col);
+    GUIHelpers::setDrawableOnButton(m_quitButton, BinaryData::quit_svg, m_btn_col);
     GUIHelpers::setDrawableOnButton(m_recordButton, BinaryData::record_svg, m_btn_col);
     GUIHelpers::setDrawableOnButton(m_loopButton, BinaryData::cached_svg, m_edit.getTransport().looping ? m_btn_col : juce::Colour(0xff666666));
     GUIHelpers::setDrawableOnButton(m_clickButton, BinaryData::metronome_svg, m_edit.clickTrackEnabled ? m_btn_col : juce::Colour(0xff666666));
@@ -138,9 +144,9 @@ void HeaderComponent::resized()
 {
     const auto layout = HeaderLayout::calculate(getWidth(), getHeight(), PositionDisplayComponent::minimumWidth);
     m_display.setBounds(layout.positionDisplay);
-    const std::array<juce::Component *, 8> buttons{&m_playButton, &m_stopButton, &m_recordButton,
+    const std::array<juce::Component *, 9> buttons{&m_playButton, &m_stopButton, &m_recordButton,
                                                 &m_countInButton, &m_clickButton, &m_loopButton,
-                                                &m_undoButton, &m_redoButton};
+                                                &m_undoButton, &m_redoButton, &m_quitButton};
     for (size_t i = 0; i < buttons.size(); ++i)
         buttons[i]->setBounds(layout.buttons[i]);
 }
@@ -221,6 +227,9 @@ void HeaderComponent::buttonClicked(juce::Button *button)
         m_commandManager.invokeDirectly(KeyPressCommandIDs::redo, true);
         updateUndoRedoButtons();
     }
+
+    if (button == &m_quitButton)
+        m_commandManager.invokeDirectly(KeyPressCommandIDs::quitApplication, true);
 }
 
 juce::String HeaderComponent::getCountInModeText() const

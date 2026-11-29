@@ -63,6 +63,8 @@ An empty `juce::File` argument means “create a new project.” It is converted
 
 `ProjectsBrowserComponent` does not replace the edit directly. `ProjectWorkflow::Controller` stores a typed pending operation for New, Load, or Quit. A configured operation callback invokes `MainComponent::executeProjectOperation()`, which posts replacement through `MessageManager::callAsync()`.
 
+The Header Quit button and `Ctrl/Cmd+Q` invoke the same `quitApplication` command in `MainComponent`. It calls `requestApplicationQuit()`, also used by the normal native-window close path, rather than calling `JUCEApplication::quit()` from the Header. The command is appended to `KeyPressCommandIDs` so existing command IDs remain stable. Existing setup/project interaction locks disable the Header and command dispatch; they are not bypassed for Quit. The final application exit remains inside the guarded asynchronous project operation, after a clean project or successful Save/Discard decision. The new controls do not change persistence, Undo, recovery retention or save-failure continuation rules.
+
 The Projects and Home directory browsers invoke typed callbacks directly. Home project activation calls `MainComponent::requestProjectOperation()` without an intermediate `ChangeBroadcaster` request state.
 
 The workflow enters `committing` and activates the interaction/engine lock before asynchronous execution. Consequently the edit cannot become dirty after an unsaved-change decision and before replacement.

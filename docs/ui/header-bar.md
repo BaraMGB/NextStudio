@@ -55,6 +55,12 @@ These edits participate in undo/redo.
 | Loop | Enables loop playback for the selected loop range | `Cmd/Ctrl+L` |
 | Metronome | Enables metronome click during playback and recording | `Cmd/Ctrl+M` |
 
+## Quit
+
+The power-symbol **Quit** button sits at the far right of the Header, separated from Undo/Redo. Its tooltip uses the existing translation file when available (**Beenden** with German translations; otherwise **Quit**) and includes the shortcut: `Ctrl+Q` on Windows/Linux or `Cmd+Q` on macOS. It follows the current theme and remains at the right edge when the Header compacts.
+
+Both the button and shortcut use the existing project-aware quit workflow. A clean project closes directly; unsaved changes open the embedded Projects decision with **Save & Continue**, **Discard & Continue**, and **Back**. Cancelling Save As or a failed save abandons the quit request. Saving later does not resurrect it. The Header and its commands remain locked while a project/setup workflow owns interaction. Separately focused native plugin windows may handle shortcuts themselves.
+
 ## Automation Controls
 
 Global automation read/write toggles affect all automatable parameters across the project.

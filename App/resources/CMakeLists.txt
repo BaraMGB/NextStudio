@@ -8,6 +8,7 @@ juce_add_binary_data(Pictures SOURCES
     render.svg
     record.svg
     stop.svg
+    quit.svg
     headphones-settings.svg
     new-box.svg
     power-plug.svg

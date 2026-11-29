@@ -115,7 +115,8 @@ enum KeyPressCommandIDs
     toggleArmSelectedTracks,
     toggleMuteSelectedTracks,
     toggleSoloSelectedTracks,
-    joinSelectedMidiClips
+    joinSelectedMidiClips,
+    quitApplication // Append commands so existing numeric IDs remain stable.
 };
 
 namespace Helpers

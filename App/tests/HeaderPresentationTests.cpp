@@ -124,6 +124,12 @@ void layout()
                     CHECK(!geometry.buttons[i].intersects(geometry.buttons[j]));
             }
             CHECK(std::abs(geometry.positionDisplay.getCentreX() - width / 2) <= 1);
+            if (!geometry.buttons.back().isEmpty())
+            {
+                CHECK(geometry.buttons.back().getRight() >= width - height / 8);
+                for (size_t i = 0; i + 1 < geometry.buttons.size(); ++i)
+                    CHECK(geometry.buttons[i].getRight() <= geometry.buttons.back().getX());
+            }
         }
 
     for (int width : {900, 1170, 1270, 1500})
@@ -135,6 +141,10 @@ void layout()
     }
 
     const auto normal = HeaderLayout::calculate(1170, 60, 600);
+    CHECK(normal.buttons.size() == 9); // Quit follows, but is separate from, Undo/Redo.
+    CHECK(normal.buttons.back().getX() > normal.buttons[7].getRight() + 8);
+    CHECK(normal.buttons.back().getRight() >= 1170 - 8);
+    CHECK(normal.buttons[6].getRight() <= normal.buttons[7].getX());
     const auto afterStatusChange = HeaderLayout::calculate(1170, 60, 600);
     CHECK(normal.positionDisplay == afterStatusChange.positionDisplay);
     CHECK(normal.buttons == afterStatusChange.buttons);

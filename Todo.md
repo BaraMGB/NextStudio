@@ -1,6 +1,6 @@
 # NextStudio open-work queue
 
-Synced from [GitHub issues](https://github.com/BaraMGB/NextStudio/issues) on 2026-11-29: **13 open issues**. Entries are grouped by milestone; the execution order below defines implementation priority.
+Synced from [GitHub issues](https://github.com/BaraMGB/NextStudio/issues) on 2026-11-29: **12 open issues**. Entries are grouped by milestone; the execution order below defines implementation priority.
 
 GitHub issues are tracker entries for reported work and status only. Solution proposals, review, validation and acceptance take place directly in the active Pi Agent conversation. Refresh issue/milestone state before starting a batch. Follow the [mandatory contribution workflow](docs/development/contributing.md) and [documentation maintenance schema](docs/development/documentation-policy.md).
 
@@ -8,7 +8,7 @@ GitHub issues are tracker entries for reported work and status only. Solution pr
 
 Work in small, separately validated batches. Bugs in existing behavior precede new features; Post v1.0 work remains last. Each application batch requires a concrete proposal and maintainer approval in the active Pi Agent conversation before implementation, followed by tests and a shared artifact for manual acceptance.
 
-1. **Small application/UI improvements:** #109 (Quit controls), then #106 (plugin-card contrast).
+1. **Small application/UI improvements:** #106 (plugin-card contrast).
 2. **Editing edge scrolling:** #100 (clip moves), then #97 (selection), reusing shared edge-scroll behavior where appropriate without expanding either issue's scope.
 3. **Reliability and plugin-window input:** #79 (crash diagnostics), then #60 (Space playback with plugin focus); keep platform-specific validation explicit.
 4. **Plugin and import workflows:** #107 (instrument creation/replacement), then #108 (external audio-file drops).
@@ -17,7 +17,7 @@ Work in small, separately validated batches. Bugs in existing behavior precede n
 
 ## v0.07 alpha
 
-[Milestone](https://github.com/BaraMGB/NextStudio/milestone/7) — 10 open issues.
+[Milestone](https://github.com/BaraMGB/NextStudio/milestone/7) — 9 open issues.
 
 ### Editing and arrangement
 
@@ -37,7 +37,6 @@ Work in small, separately validated batches. Bugs in existing behavior precede n
 ### UI and application controls
 
 - [ ] [#106 — Plugin cards in the bottom panel have insufficient contrast](https://github.com/BaraMGB/NextStudio/issues/106) — make individual plugin cards clearly distinguishable from the panel background.
-- [ ] [#109 — Add an in-app Quit button and Ctrl/Cmd+Q shortcut](https://github.com/BaraMGB/NextStudio/issues/109) — route both controls through the existing project-aware quit workflow.
 
 ### Platform, reliability and plugin windows
 
@@ -54,6 +53,7 @@ Work in small, separately validated batches. Bugs in existing behavior precede n
 
 ## History
 
+- [#109](https://github.com/BaraMGB/NextStudio/issues/109) (In-app Quit button and Ctrl/Cmd+Q shortcut) was completed and accepted on 2026-11-29 and is no longer part of the open-work queue.
 - [#114](https://github.com/BaraMGB/NextStudio/issues/114) / [#115](https://github.com/BaraMGB/NextStudio/issues/115) (Arpeggiator event timing and source velocity) were completed and accepted on 2026-11-29 and are no longer part of the open-work queue. The independent host automation-sub-block MIDI merge limitation remains documented in [Testing](docs/development/testing.md#arpeggiator-event-timing-and-velocity).
 - [#113](https://github.com/BaraMGB/NextStudio/issues/113) (Shared automation-cache correction for eight native plugins) was completed on 2026-11-29 and is no longer part of the open-work queue.
 - [#110](https://github.com/BaraMGB/NextStudio/issues/110) (Computer-keyboard startup routing) was completed on 2026-11-29 and is no longer part of the open-work queue.

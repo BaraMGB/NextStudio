@@ -84,7 +84,7 @@ The window contains four major areas:
 
 ### Header
 
-The header contains transport and global project controls, including playback, recording, loop/metronome-related controls, position display, and undo/redo integration.
+The header contains transport and global project controls, including playback, recording, loop/metronome-related controls, position display, and undo/redo integration. The power-symbol **Quit** button is at the far right; it protects unsaved changes through the existing Projects decision.
 
 ### Arrangement editor
 
@@ -255,6 +255,7 @@ Tempo and time-signature edits participate in undo/redo.
 | Stop | `Shift+Space` or numpad decimal |
 | Record | numpad multiply |
 | Save | `Command+S` |
+| Quit | `Command+Q` |
 | Undo | `Command+Z` |
 | Redo | `Command+Shift+Z` |
 | Toggle loop | `Command+L` |

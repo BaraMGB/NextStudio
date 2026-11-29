@@ -133,7 +133,7 @@ private:
     void updateUndoRedoButtons(bool force = false);
     void updateCountInDisplay();
     EditViewState &m_editViewState;
-    juce::DrawableButton m_stopButton, m_recordButton, m_playButton, m_loopButton, m_clickButton, m_undoButton, m_redoButton;
+    juce::DrawableButton m_stopButton, m_recordButton, m_playButton, m_loopButton, m_clickButton, m_undoButton, m_redoButton, m_quitButton;
     PreRollCounterButton m_countInButton;
     juce::BubbleMessageComponent m_loopRangeWarning;
     te::Edit &m_edit;

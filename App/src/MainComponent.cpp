@@ -316,7 +316,8 @@ void MainComponent::getAllCommands(juce::Array<juce::CommandID> &commands)
 
                                      KeyPressCommandIDs::undo, KeyPressCommandIDs::redo,
 
-                                     KeyPressCommandIDs::debugOutputEdit, KeyPressCommandIDs::saveProject};
+                                     KeyPressCommandIDs::debugOutputEdit, KeyPressCommandIDs::saveProject,
+                                     KeyPressCommandIDs::quitApplication};
 
     commands.addArray(ids);
 }
@@ -370,6 +371,10 @@ void MainComponent::getCommandInfo(juce::CommandID commandID, juce::ApplicationC
     case KeyPressCommandIDs::redo:
         result.setInfo("Redo last action", "Redo", "Song Editor", 0);
         result.addDefaultKeypress(juce::KeyPress::createFromDescription("z").getKeyCode(), juce::ModifierKeys::commandModifier | juce::ModifierKeys::shiftModifier);
+        break;
+    case KeyPressCommandIDs::quitApplication:
+        result.setInfo("Quit", "Quit NextStudio", "Project", 0);
+        result.addDefaultKeypress('q', juce::ModifierKeys::commandModifier);
         break;
     case KeyPressCommandIDs::saveProject:
         result.setInfo("Save project", "Save the current project", "Project", 0);
@@ -441,6 +446,9 @@ bool MainComponent::perform(const juce::ApplicationCommandTarget::InvocationInfo
     case KeyPressCommandIDs::redo:
         if (m_editComponent) m_editComponent->cancelGainEdits();
         m_edit->redo();
+        break;
+    case KeyPressCommandIDs::quitApplication:
+        requestApplicationQuit();
         break;
     case KeyPressCommandIDs::saveProject:
         saveCurrentProject();

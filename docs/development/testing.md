@@ -452,6 +452,22 @@ Current coverage includes:
 
 Temporary test files are created in a unique child of JUCE's temporary directory and removed by RAII cleanup. Typed pending-operation, Save/Discard/Cancel, failed-write continuation cleanup and deferred-execution guards belong to `ProjectWorkflowTests`, not the removed project-request adapter. Neither suite instantiates the complete sidebar/editor replacement path.
 
+## Header Quit controls
+
+`HeaderPresentationTests` exercises the production Header layout across widths/heights, including the rightmost Quit slot, separation from Undo/Redo, non-overlapping bounds and the unchanged centered position display. `ProjectWorkflowTests` covers typed Quit intents, Save-As continuation, cancellation, discard and failed-save cleanup, but does not itself instantiate the Header or command manager.
+
+For real button and keyboard dispatch, use the private 1600×1000 Linux/X11 fixture and prerequisites from the cursor procedure:
+
+```bash
+xvfb-run -a -s '-screen 0 1600x1000x24' \
+  python3 tools/native-quit-regression.py \
+  --output /path/to/new/quit-evidence
+```
+
+For both Header clicks and `Ctrl+Q`, the fixture checks dirty-project confirmation, Back without changing the musical model, an interaction overlay that blocks further Header clicks, cancelled Save As and a later standalone save that cannot revive Quit, explicit discard without writing new changes, successful Save & Continue before actual process exit, deterministic failed direct save and a safe retry, and immediate clean-project exit. The dirty/Back checks include 1600-, 1200- and 900-pixel windows; screenshots also retain Dark/Light button and tooltip appearance for visual review, not pixel-baseline assertions. `--binary`, `--display`, `--delay` and the new output directory follow the cursor fixture.
+
+Only the fresh debug-shell sandbox is modified. Its Projects folder is redirected by a symlink into the new evidence directory, allowing real saved XML to be checked after application cleanup. The failure case temporarily replaces only a sandbox save target with a directory and restores it in `finally`. Evidence includes the tested binary hash, complete model dumps, screenshots, preserved project XML and process-exit checks. The test uses actual UI actions, never the debug-shell force-quit command, to establish successful application exit. Native Hyprland/Wayland, Windows/macOS, physical/fractional displays, separately focused plugin windows and setup/recovery UI are not certified by this Linux run; the existing lifecycle/controller regressions cover their shared model contracts.
+
 ## Save feedback validation
 
 The [project lifecycle](../architecture/project-lifecycle.md#saving-and-save-as) owns the save-success routing and transient state; the [header reference](../ui/header-bar.md#project-and-save-information) describes user-visible behavior. `HeaderPresentationTests` calls the production state/layout helpers with explicit time values, including repeated blocking/unblocking, clearing pending feedback before replacement, late expiry and narrow/zero bounds. It also checks full, compact and minimal position-display modes at the effective header widths left by expanded sidebars, including persistent status space and position/time priority. It does not instantiate the complete header or prove GUI dispatch.
