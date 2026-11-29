@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Computer-keyboard startup routing (#110)** — Opening or recovering a project now explicitly reconciles MIDI focus after the initial track selection, so the computer keyboard does not depend on a subsequent track switch to reach the selected instrument. Manual MIDI assignments and the Exclusive MIDI Focus policy are preserved.
 - **MP3 arrangement playback (#112)** — MP3 Wave clips now use buffered direct-source playback, matching the sample preview, instead of depending on a separate cached WAV proxy. This avoids silent clips caused by unreadable proxy files; existing MP3 clips adopt the same setting when their project is opened. WAV playback is unchanged.
 - **MP3 clip waveform refresh (#112)** — Waveforms refresh automatically when background loading completes and follow changes of the playback file. Compressed audio can use the readable source for its waveform while a playback proxy is unavailable.
 

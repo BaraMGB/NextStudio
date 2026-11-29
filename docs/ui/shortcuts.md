@@ -75,6 +75,8 @@ multi-track selection, each eligible track inverts its own current state.
 
 These are the defaults. You can reassign them in Settings → Keys.
 
+The computer keyboard follows the selected MIDI/instrument track, including the initial selection after opening or recovering a project; no preliminary track switch is needed. This does not require a physical MIDI controller and works with Exclusive MIDI Focus enabled or disabled. The selected track needs a playable instrument to produce sound.
+
 `Q` and `,` are aliases for the same upper C in the default layout. These performance keys are handled by the dedicated computer MIDI keyboard and can be customized in Settings → Keys. The exact physical key positions depend on the keyboard layout.
 
 ## Settings → Keys panel

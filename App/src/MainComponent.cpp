@@ -745,6 +745,12 @@ bool MainComponent::setupEdit(juce::File editFile, juce::String *errorMessage)
         m_edit->restartPlayback();
 
     m_editComponent = std::make_unique<EditComponent>(*m_edit, *m_editViewState, m_applicationState, m_selectionManager, m_commandManager);
+
+    // The editor establishes the initial selection. Do not rely on a later
+    // selection notification to restore the routes cleared during startup.
+    if (EngineHelpers::updateMidiInputFocusToSelection(*m_editViewState))
+        m_edit->restartPlayback();
+
     m_lowerRange = std::make_unique<LowerRangeComponent>(*m_editViewState);
     m_editViewState->setLowerRangeView(LowerRangeView::mixer);
 

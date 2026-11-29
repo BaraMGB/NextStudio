@@ -46,7 +46,7 @@ The current suites are:
 | `ClipOverwriteCommand` | incoming-wins clip placement, trimming, identity, selection, and undo | `App/tests/ClipOverwriteCommandTests.cpp` |
 | `FolderCollection` | nested overlap aggregation, touching boundaries, deduplicated selection, pinned drag identity, cancellation/regeneration, competing edits, atomic Knife/copy/move undo/redo, reconstruction from saved state, theme contrast, hover/selection raster states, shared content/ghost drawing and narrow/dense/off-screen lane clipping at 100–200% | `App/tests/FolderCollectionTests.cpp` |
 | `ClipGainEdit` | strict dB parsing, live/group gain, shared bounds, cancellation/no-op/deletion/competing changes, MIDI exclusion, atomic undo/redo, edit-state reload and circular handle/header exclusion | `App/tests/ClipGainEditTests.cpp` |
-| `MidiInputRouting` | automatic default focus, default-route deduplication, always-focused virtual PC keyboard, persistent manual targets, pinning, migration, and atomic routing undo/redo | `App/tests/MidiInputRoutingTests.cpp` |
+| `MidiInputRouting` | automatic default focus, default-route deduplication, always-focused virtual PC keyboard, startup clear/restore with initial selection and optional default input, empty/non-MIDI startup selection, persistent manual targets, pinning, migration, and atomic routing undo/redo | `App/tests/MidiInputRoutingTests.cpp` |
 | `MetronomeSampleManager` | WAV validation, settings-relative managed copies, source independence, and role-specific cleanup | `App/tests/MetronomeSampleManagerTests.cpp` |
 | `ThemePresetModel` | preset validation/lifecycle, color conversion, scalable preset-browser filtering, and mouse-wheel forwarding from the inline hex editor | `App/tests/ThemePresetModelTests.cpp` |
 | `EqBandReset` | all four EQ bands, parameter-owned factory defaults, synchronous updates, and atomic undo/redo | `App/tests/EqBandResetTests.cpp` |
@@ -74,6 +74,22 @@ Requires the native cursor fixture dependencies above, FFmpeg, Pillow and a runn
 The broken-cache case pre-seeds an unreadable WAV proxy before importing a valid MP3. It checks audible preview, direct arrangement playback despite that cache entry, and actual playback after saving/reopening a legacy project with `proxyAllowed=1`. `--broken-proxy-only` runs just this scenario. `ClipOverwriteCommandTests` also uses the generated MP3 fixture in `App/tests/fixtures/` to verify direct playback configuration, WAV exclusion, legacy migration, persistence and atomic undo/redo.
 
 Evidence includes output recordings, PipeWire graphs, live captures, model snapshots, results and the binary hash. Coverage does not include physical speakers/hardware drivers, Windows/macOS, damaged source MP3s or all encoders; the seeded bad-cache scenario reproduces one concrete failure mechanism, not proof of the cause of every reported silent clip.
+
+## MIDI startup routing
+
+`MidiInputRoutingTests` covers clearing and restoring automatic routes against the real engine model, with initial selection already established, optional default-device focus enabled/disabled, manual-route preservation, idempotence and Undo isolation. It does not construct `MainComponent`.
+
+To exercise the actual owner call site on Linux/X11, build RelWithDebInfo and run with GDB (including its Python support), Xvfb and debug symbols matching the source tree:
+
+```bash
+xvfb-run -a -s '-screen 0 1600x1000x24' \
+  gdb -q -batch -x tools/native-midi-startup-regression.gdb \
+  autobuild/RelWithDebInfo/App/NextStudio_artefacts/RelWithDebInfo/NextStudio
+```
+
+The fixture starts an isolated debug-shell process, seeds a MIDI track before editor construction, allows the virtual input to become available, consumes the selection notification, and explicitly resets automatic routing. It then resumes the real `setupEdit()` path and requires its synchronous reconciliation to have restored the route before header construction. Without the startup call, the probe would have to repair the route and the test fails. A repeated probe must remain a no-op. Source markers locate the checkpoints; missing symbols, changed markers or a failed fixture precondition are failures, not skipped checks. The process is terminated at the checkpoint; normal settings and recovery files are untouched, but its disposable debug-shell directory can remain in the system temporary directory.
+
+This deliberately forced ordering is an owner-integration regression, not proof that every normal launch reproduces the timing issue. It does not press performance keys, load an instrument, measure audio output, or certify project recovery or Windows/macOS. Manual acceptance must open/recover an instrument project without first switching tracks, play and release computer-keyboard notes, repeat with Exclusive MIDI Focus on/off, and check project switches and manual MIDI assignments. See [MIDI routing](../architecture/midi-input-routing.md#edit-startup).
 
 ## Run all tests
 

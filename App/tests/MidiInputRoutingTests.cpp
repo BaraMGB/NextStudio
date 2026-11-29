@@ -543,6 +543,112 @@ void testAlwaysFocusedVirtualDeviceSurvivesDefaultFocusDisable()
     REQUIRE(!f.secondInstance->getTargets().contains(f.firstTrack->itemID));
 }
 
+void testStartupReconciliationRestoresInitialSelection(bool includeDefaultInput)
+{
+    Fixture f;
+    if (f.firstInstance == nullptr || f.secondInstance == nullptr)
+        return;
+
+    // First device: optional default input. Second device: always-focused
+    // virtual keyboard. Both are virtual devices, so no MIDI hardware is needed.
+    juce::Array<te::InputDevice *> focusDevices{f.secondDevice.get()};
+    if (includeDefaultInput)
+        focusDevices.add(f.firstDevice.get());
+
+    auto update = MidiInputRouting::migrateLegacyFocusTargets(
+        *f.edit, {f.firstDevice.get(), f.secondDevice.get()});
+    REQUIRE(update.error.isEmpty());
+
+    update = MidiInputRouting::setManualTarget(*f.firstInstance, f.secondTrack->itemID, true, nullptr);
+    REQUIRE(update.error.isEmpty());
+    update = MidiInputRouting::setManualTarget(*f.secondInstance, f.secondTrack->itemID, true, nullptr);
+    REQUIRE(update.error.isEmpty());
+
+    update = MidiInputRouting::reconcileAutomaticFocus(*f.edit, focusDevices, f.firstTrack->itemID);
+    REQUIRE(update.error.isEmpty());
+    REQUIRE(MidiInputRouting::isAutomaticFocusTarget(*f.secondInstance, f.firstTrack->itemID));
+
+    auto &undoManager = f.edit->getUndoManager();
+    undoManager.clearUndoHistory();
+
+    // Model edit startup clearing saved automatic routes. Selection is already
+    // established, and no change listener/message dispatch repairs the route.
+    const juce::Identifier midiTrackProperty{"testMidiTrack"};
+    f.firstTrack->state.setProperty(midiTrackProperty, true, nullptr);
+    te::SelectionManager selection(f.engine);
+    selection.selectOnly(f.firstTrack);
+
+    update = MidiInputRouting::clearAutomaticFocus(*f.edit);
+    REQUIRE(update.error.isEmpty());
+    REQUIRE(update.routingChanged);
+    REQUIRE(!MidiInputRouting::isAutomaticFocusTarget(*f.secondInstance, f.firstTrack->itemID));
+    REQUIRE(MidiInputRouting::isManualTarget(*f.firstInstance, f.secondTrack->itemID));
+    REQUIRE(MidiInputRouting::isManualTarget(*f.secondInstance, f.secondTrack->itemID));
+
+    const auto target = MidiInputRouting::findMidiFocusTarget(
+        selection.getItemsOfType<te::Track>(), selection.getItemsOfType<te::Clip>(), midiTrackProperty);
+    REQUIRE(target == f.firstTrack->itemID);
+
+    // The owner must reconcile synchronously after establishing initial selection.
+    update = MidiInputRouting::reconcileAutomaticFocus(
+        *f.edit, focusDevices, target, {f.firstDevice.get()});
+    REQUIRE(update.error.isEmpty());
+    REQUIRE(update.routingChanged);
+    REQUIRE(MidiInputRouting::isAutomaticFocusTarget(*f.secondInstance, target));
+    REQUIRE(MidiInputRouting::isAutomaticFocusTarget(*f.firstInstance, target) == includeDefaultInput);
+    REQUIRE(MidiInputRouting::isManualTarget(*f.firstInstance, f.secondTrack->itemID));
+    REQUIRE(MidiInputRouting::isManualTarget(*f.secondInstance, f.secondTrack->itemID));
+    REQUIRE(f.secondInstance->getTargets().size() == 2);
+    REQUIRE(f.firstInstance->getTargets().size() == (includeDefaultInput ? 2 : 1));
+    REQUIRE(!undoManager.canUndo());
+
+    // A later selection/device notification must not duplicate the startup route
+    // or ask the owner to restart playback again.
+    update = MidiInputRouting::reconcileAutomaticFocus(
+        *f.edit, focusDevices, target, {f.firstDevice.get()});
+    REQUIRE(update.error.isEmpty());
+    REQUIRE(!update.routingChanged);
+    REQUIRE(!update.metadataChanged);
+    REQUIRE(f.secondInstance->getTargets().size() == 2);
+    REQUIRE(f.firstInstance->getTargets().size() == (includeDefaultInput ? 2 : 1));
+    REQUIRE(!undoManager.canUndo());
+}
+
+void testStartupWithoutMidiSelectionDoesNotCreateAutomaticTargets()
+{
+    Fixture f;
+    if (f.firstInstance == nullptr || f.secondInstance == nullptr)
+        return;
+
+    auto update = MidiInputRouting::setManualTarget(*f.firstInstance, f.secondTrack->itemID, true, nullptr);
+    REQUIRE(update.error.isEmpty());
+    f.edit->getUndoManager().clearUndoHistory();
+
+    const juce::Identifier midiTrackProperty{"testMidiTrack"};
+    te::SelectionManager selection(f.engine);
+    for (auto *selectedTrack : {static_cast<te::Track *>(nullptr), static_cast<te::Track *>(f.firstTrack)})
+    {
+        if (selectedTrack != nullptr)
+            selection.selectOnly(selectedTrack);
+        else
+            selection.deselectAll();
+
+        const auto target = MidiInputRouting::findMidiFocusTarget(
+            selection.getItemsOfType<te::Track>(), selection.getItemsOfType<te::Clip>(), midiTrackProperty);
+        REQUIRE(!target.isValid());
+
+        update = MidiInputRouting::reconcileAutomaticFocus(
+            *f.edit, {f.firstDevice.get(), f.secondDevice.get()}, target);
+        REQUIRE(update.error.isEmpty());
+        REQUIRE(!update.routingChanged);
+        REQUIRE(!update.metadataChanged);
+        REQUIRE(f.secondInstance->getTargets().isEmpty());
+        REQUIRE(f.firstInstance->getTargets().size() == 1);
+        REQUIRE(MidiInputRouting::isManualTarget(*f.firstInstance, f.secondTrack->itemID));
+        REQUIRE(!f.edit->getUndoManager().canUndo());
+    }
+}
+
 void testLegacyMigrationPreservesOtherDevices()
 {
     Fixture f;
@@ -586,6 +692,9 @@ int main()
     testDefaultFocusYieldsToAnotherManualInput();
     testYieldingDefaultAndManualInputUndoTogether();
     testAlwaysFocusedVirtualDeviceSurvivesDefaultFocusDisable();
+    testStartupReconciliationRestoresInitialSelection(false);
+    testStartupReconciliationRestoresInitialSelection(true);
+    testStartupWithoutMidiSelectionDoesNotCreateAutomaticTargets();
     testLegacyMigrationPreservesOtherDevices();
 
     if (failures != 0)

@@ -137,6 +137,12 @@ The internal `getAutomaticMidiFocusDevices()` helper in `App/src/Utilities.cpp` 
 
 The virtual device lookup first searches existing edit instances. It requests asynchronous creation only when the device is absent. `MainComponent::bindComputerMidiKeyboard()` already retries while the DeviceManager rebuilds the device list.
 
+## Edit startup
+
+`MainComponent::setupEdit()` migrates legacy destinations and clears saved automatic routes before constructing `EditComponent`. Once that constructor has established the initial selection, setup synchronously calls `EngineHelpers::updateMidiInputFocusToSelection()`. This restores the virtual keyboard's route to an initially selected MIDI track without requiring another selection notification or a physical MIDI controller. The optional default-device route follows the existing Exclusive MIDI Focus policy; manual assignments remain untouched.
+
+The same setup path is used for new, loaded and recovered edits. If no MIDI track or MIDI clip is selected, no automatic route is created. Playback is restarted only when reconciliation changes the routing topology. A later selection/device notification is harmless because reconciliation is idempotent. Devices that become available asynchronously are still handled by the existing DeviceManager listener.
+
 ## Selection flow
 
 `MainComponent` listens to the shared `SelectionManager`.
@@ -293,6 +299,8 @@ The implementation must preserve these invariants:
 
 - directly selected MIDI tracks take precedence and selected MIDI clips provide the fallback focus target;
 - automatic focus moves between tracks;
+- after startup clears automatic routes, synchronous reconciliation restores an already-established initial MIDI selection without dispatching selection notifications, with and without optional default-input focus, preserving manual routes and Undo isolation;
+- empty and non-MIDI initial selections do not create automatic destinations;
 - automatic reconciliation is idempotent, enables monitoring only when routing is created, and stays outside Undo for focus-only changes;
 - manual add/remove operations are idempotent;
 - manual routes survive focus changes;
@@ -311,7 +319,7 @@ The implementation must preserve these invariants:
 - unpinning a focused default remains a single destination across Undo/Redo;
 - a manual assignment and the yielding default route undo and redo atomically.
 
-The target is registered as `MidiInputRouting` in CTest.
+The target is registered as `MidiInputRouting` in CTest. These tests exercise the routing model and selection resolution, not the complete `MainComponent::setupEdit()` call chain or native keyboard/audio delivery. The separate [native startup fixture](../development/testing.md#midi-startup-routing) exercises that owner call site under a forced early-notification ordering. Runtime acceptance must also open or recover a project with an initially selected instrument track, play computer-keyboard notes without first changing selection, and repeat with Exclusive MIDI Focus enabled and disabled. Verify project switches and note release separately; routing-model success does not certify Windows/macOS or native plugin-window input.
 
 ```bash
 BUILD_JOBS=12 ./build.sh rd
