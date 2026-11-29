@@ -284,9 +284,17 @@ Filter, Delay, Chorus, Phaser, Saturation, Peak Limiter, Simple Synth and Arpegg
 
 The private processing snapshots have no ValueTree/message-thread publisher. Constructor setup and serialized engine lifecycle operations may initialize them; normal playback refreshes them on the processing thread. Resets that initialize smoothers from parameter values refresh first. Preset restoration updates the live parameters through the existing engine APIs, and the next block consumes them. Parameter IDs, persisted state keys, bounds and existing smoothing/transition policies are unchanged. Reading automation must not add Undo actions or perform UI work.
 
-Derived state must also follow those values: the limiter recomputes gain/release coefficients per block, the synth updates its existing voice/render paths, and the Arpeggiator rebuilds its sorted octave expansion when the octave parameter changes even with unchanged held notes. The Arpeggiator reserves its bounded MIDI-note/expanded-note storage during construction and sorts held pitches in place so this rebuild does not introduce processing-time allocation. Its separate event-order and fixed-velocity limitations are not changed by the automation fix.
+Derived state must also follow those values: the limiter recomputes gain/release coefficients per block, the synth updates its existing voice/render paths, and the Arpeggiator rebuilds its sorted octave expansion when the octave parameter changes even with unchanged held notes. The Arpeggiator reserves its bounded MIDI-note/expanded-note storage during construction and sorts held pitches in place so this rebuild does not introduce processing-time allocation. Expanded notes retain both pitch and source velocity, including overlapping pitches from different source/octave combinations.
 
 [Plugin automation tests](../development/testing.md#built-in-plugin-automation) exercise the production audio/MIDI paths without pumping message-thread notifications.
+
+### Arpeggiator processing state
+
+`ArpeggiatorPlugin::applyToBuffer()` merges incoming note events, beat-grid steps and gate endings chronologically. At a shared timestamp it consumes all input first (the engine sort places note-offs before note-ons), then releases any due generated note before a new step. Playing blocks use tempo-sequence beat/time conversion; stopped audition uses a local beat clock reanchored at the first press after an empty held-note set. Processing ranges are half-open, so grid/gate events at the end belong to the next call. MIDI timestamps are relative to `PluginRenderContext::midiBufferOffset`.
+
+The scheduler appends generated events behind the original input, addresses that input by index rather than invalidatable iterators, then removes only the original note events and sorts the result. No additional input-copy buffer or unbounded held-note container is introduced; output storage remains the host's `MidiMessageArray`. A transport stop or the host's all-notes-off flag releases the generated note and resets transient pattern state. Reset/panic clear that state without changing persistent parameters or Undo. Channel 1 output, pitch-based held-note identity and existing mode/octave traversal remain unchanged.
+
+See [Arpeggiator regression coverage](../development/testing.md#arpeggiator-event-timing-and-velocity) for the separate host automation-sub-block timing limitation.
 
 ## Event-flow examples
 

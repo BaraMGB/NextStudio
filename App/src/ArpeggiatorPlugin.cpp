@@ -11,6 +11,8 @@
 #include "ArpeggiatorPlugin.h"
 #include "Utilities.h"
 
+#include <limits>
+
 using namespace tracktion_engine;
 
 ArpeggiatorPlugin::ArpeggiatorPlugin(PluginCreationInfo info)
@@ -198,15 +200,15 @@ void ArpeggiatorPlugin::updateSortedNotes()
         {
             int newNote = held.note + (oct * 12);
             if (newNote <= 127)
-                sortedNotes.push_back(newNote);
+                sortedNotes.push_back({newNote, held.velocity});
         }
     }
 }
 
-int ArpeggiatorPlugin::getNextNote()
+ArpeggiatorPlugin::NoteInfo ArpeggiatorPlugin::getNextNote()
 {
     if (sortedNotes.empty())
-        return -1;
+        return {-1, 0};
 
     int mode = std::round(audioParams.mode);
 
@@ -260,159 +262,156 @@ int ArpeggiatorPlugin::getNextNote()
 
 void ArpeggiatorPlugin::applyToBuffer(const PluginRenderContext &fc)
 {
+    if (fc.bufferForMidiMessages == nullptr || fc.bufferNumSamples <= 0)
+        return;
+
     refreshAudioParameters();
     auto &midi = *fc.bufferForMidiMessages;
-    bool notesChanged = m_sortedOctave != juce::roundToInt(audioParams.octave.load());
+    midi.sortByTimestamp();
+    const int inputCount = midi.size();
 
-    const bool justStopped = (wasPlaying && !fc.isPlaying);
+    // Append output behind the original input, using indices rather than
+    // iterators/references: addMidiMessage may grow the host's MIDI storage.
+    // Remove only original note events after the scheduler has consumed them.
+    const auto releaseNote = [&](double offset)
+    {
+        if (lastNotePlayed != -1)
+        {
+            midi.addMidiMessage(juce::MidiMessage::noteOff(1, lastNotePlayed),
+                                fc.midiBufferOffset + offset, te::MPESourceID{});
+            lastNotePlayed = -1;
+        }
+    };
+
+    const bool justStopped = wasPlaying && !fc.isPlaying;
+    if (justStopped || midi.isAllNotesOff)
+    {
+        releaseNote(0);
+        reset();
+    }
     wasPlaying = fc.isPlaying;
 
-    if (justStopped)
-    {
-        if (lastNotePlayed != -1)
-            midi.addMidiMessage(juce::MidiMessage::noteOff(1, lastNotePlayed), 0.0, te::MPESourceID{});
-
-        heldNotes.clear();
-        sortedNotes.clear();
-        lastNotePlayed = -1;
-        lastNoteStartBeat = -1.0;
-        lastNoteDuration = 0.0;
-        currentStep = 0;
-        goingUp = true;
-        stoppedModeBeats = 0.0;
-    }
-
-    // 1. Process incoming MIDI
-    for (const auto &m : midi)
-    {
-        if (m.isNoteOn())
-        {
-            bool found = false;
-            for (auto &hn : heldNotes)
-                if (hn.note == m.getNoteNumber())
-                {
-                    hn.velocity = m.getVelocity();
-                    found = true;
-                    break;
-                }
-
-            if (!found)
-                heldNotes.push_back({m.getNoteNumber(), m.getVelocity()});
-
-            if (heldNotes.size() == 1) // First note pressed, reset pattern
-            {
-                currentStep = -1;
-                goingUp = true;
-                if (!fc.isPlaying)
-                    stoppedModeBeats = 0.0;
-            }
-            notesChanged = true;
-        }
-        else if (m.isNoteOff())
-        {
-            for (auto it = heldNotes.begin(); it != heldNotes.end();)
-            {
-                if (it->note == m.getNoteNumber())
-                    it = heldNotes.erase(it);
-                else
-                    ++it;
-            }
-            notesChanged = true;
-        }
-    }
-
-    midi.removeNoteOnsAndOffs();
-
-    if (notesChanged)
+    if (m_sortedOctave != juce::roundToInt(audioParams.octave.load()))
         updateSortedNotes();
 
-    if (heldNotes.empty())
-    {
-        if (lastNotePlayed != -1)
-        {
-            midi.addMidiMessage(juce::MidiMessage::noteOff(1, lastNotePlayed), 0.0, te::MPESourceID{});
-            lastNotePlayed = -1;
-        }
-        return;
-    }
-
-    // 2. Timing
-    auto startPos = fc.editTime.getStart();
-    double startSeconds = startPos.inSeconds();
     auto &ts = edit.tempoSequence;
+    const auto startPos = fc.editTime.getStart();
+    const double startSeconds = startPos.inSeconds();
+    const double duration = fc.isPlaying ? fc.editTime.getLength().inSeconds()
+                                         : fc.bufferNumSamples / sampleRate;
+    const double beatsPerSecond = ts.getTempoAt(startPos).getBpm() / 60.0;
+    double startBeats = fc.isPlaying ? ts.toBeats(startPos).inBeats() : stoppedModeBeats;
+    const double stepBeats = getRateInBeats(audioParams.rate);
+    const float gate = audioParams.gate;
 
-    double startBeats, endBeats;
-
-    if (fc.isPlaying)
+    // Only compensate floating-point round-off, never snap an event by a
+    // musical tolerance (which would pull notes across processing boundaries).
+    constexpr double epsilon = 1.0e-10;
+    const double gridIndex = startBeats / stepBeats;
+    double nextGridBeat = (std::abs(gridIndex - std::round(gridIndex)) < epsilon
+                              ? std::round(gridIndex) : std::ceil(gridIndex)) * stepBeats;
+    const auto beatToOffset = [&](double beat)
     {
-        startBeats = ts.toBeats(startPos).inBeats();
-        endBeats = ts.toBeats(fc.editTime.getEnd()).inBeats();
-        stoppedModeBeats = endBeats;
-    }
-    else
-    {
-        double bpm = ts.getTempoAt(startPos).getBpm();
-        double beatsInBlock = (fc.bufferNumSamples / sampleRate) * (bpm / 60.0);
-        startBeats = stoppedModeBeats;
-        endBeats = stoppedModeBeats + beatsInBlock;
-        stoppedModeBeats = endBeats;
-    }
+        return fc.isPlaying ? ts.toTime(tracktion::BeatPosition::fromBeats(beat)).inSeconds() - startSeconds
+                            : (beat - startBeats) / beatsPerSecond;
+    };
 
-    double noteDurationBeats = getRateInBeats(audioParams.rate);
-    float gate = audioParams.gate;
-
-    // 3. Note Offs
-    if (lastNotePlayed != -1)
+    const auto advanceTo = [&](double limit, bool inclusive)
     {
-        double noteEndBeat = lastNoteStartBeat + (lastNoteDuration * gate);
-        if (noteEndBeat > startBeats && noteEndBeat <= endBeats)
+        for (;;)
         {
-            double offset = 0.0;
-            if (fc.isPlaying)
-                offset = ts.toTime(tracktion::BeatPosition::fromBeats(noteEndBeat)).inSeconds() - startSeconds;
+            const double gridOffset = std::max(0.0, beatToOffset(nextGridBeat));
+            const double gateOffset = lastNotePlayed != -1
+                ? std::max(0.0, beatToOffset(lastNoteStartBeat + lastNoteDuration * gate))
+                : std::numeric_limits<double>::infinity();
+            const double offset = std::min(gridOffset, gateOffset);
+            // Processing ranges are half-open: boundary events belong to the
+            // next call, including gate-offs that coincide with that boundary.
+            if (offset >= duration - epsilon || offset > limit + epsilon
+                || (!inclusive && offset >= limit - epsilon))
+                break;
+
+            if (gateOffset <= gridOffset + epsilon)
+            {
+                releaseNote(gateOffset);
+            }
             else
-                offset = (noteEndBeat - startBeats) * (60.0 / ts.getTempoAt(startPos).getBpm());
-
-            midi.addMidiMessage(juce::MidiMessage::noteOff(1, lastNotePlayed), offset, te::MPESourceID{});
-            lastNotePlayed = -1;
+            {
+                releaseNote(gridOffset);
+                const auto note = getNextNote();
+                if (note.note != -1)
+                {
+                    midi.addMidiMessage(juce::MidiMessage::noteOn(1, note.note, (juce::uint8)note.velocity),
+                                        fc.midiBufferOffset + gridOffset, te::MPESourceID{});
+                    lastNotePlayed = note.note;
+                    lastNoteStartBeat = nextGridBeat;
+                    lastNoteDuration = stepBeats;
+                }
+                nextGridBeat += stepBeats;
+            }
         }
-        else if (noteEndBeat <= startBeats)
-        {
-            midi.addMidiMessage(juce::MidiMessage::noteOff(1, lastNotePlayed), 0.0, te::MPESourceID{});
-            lastNotePlayed = -1;
-        }
-    }
+    };
 
-    // 4. Note Ons
-    double nextGridBeat = std::ceil(startBeats / noteDurationBeats) * noteDurationBeats;
-    if (std::abs(startBeats - nextGridBeat) < 0.001)
-        nextGridBeat = startBeats;
-
-    while (nextGridBeat < endBeats)
+    for (int index = 0; index < inputCount;)
     {
-        double offset = 0.0;
-        if (fc.isPlaying)
-            offset = ts.toTime(tracktion::BeatPosition::fromBeats(nextGridBeat)).inSeconds() - startSeconds;
-        else
-            offset = (nextGridBeat - startBeats) * (60.0 / ts.getTempoAt(startPos).getBpm());
-
-        if (lastNotePlayed != -1)
+        const double offset = juce::jlimit(0.0, duration, midi[index].getTimeStamp() - fc.midiBufferOffset);
+        advanceTo(offset, false);
+        bool notesChanged = false;
+        // Consume the entire same-time input group before generating its step.
+        // The engine sort gives note-offs precedence over simultaneous note-ons.
+        do
         {
-            midi.addMidiMessage(juce::MidiMessage::noteOff(1, lastNotePlayed), offset, te::MPESourceID{});
-            lastNotePlayed = -1;
-        }
+            if (midi[index].isNoteOn())
+            {
+                const int note = midi[index].getNoteNumber();
+                const int velocity = midi[index].getVelocity();
+                const bool wasEmpty = heldNotes.empty();
+                auto found = std::find_if(heldNotes.begin(), heldNotes.end(),
+                                          [note](const NoteInfo &held) { return held.note == note; });
+                if (found == heldNotes.end())
+                    heldNotes.push_back({note, velocity});
+                else
+                    found->velocity = velocity;
 
-        int note = getNextNote();
-        if (note != -1)
-        {
-            midi.addMidiMessage(juce::MidiMessage::noteOn(1, note, (juce::uint8)100), offset, te::MPESourceID{});
-            lastNotePlayed = note;
-            lastNoteStartBeat = nextGridBeat;
-            lastNoteDuration = noteDurationBeats;
+                if (wasEmpty)
+                {
+                    currentStep = -1;
+                    goingUp = true;
+                    if (!fc.isPlaying)
+                    {
+                        // Live audition restarts the free-running pattern at
+                        // the press timestamp, not at the beginning of its block.
+                        startBeats = -offset * beatsPerSecond;
+                        nextGridBeat = 0;
+                    }
+                }
+                notesChanged = true;
+            }
+            else if (midi[index].isNoteOff())
+            {
+                const int note = midi[index].getNoteNumber();
+                heldNotes.erase(std::remove_if(heldNotes.begin(), heldNotes.end(),
+                                                [note](const NoteInfo &held) { return held.note == note; }),
+                                heldNotes.end());
+                if (heldNotes.empty())
+                    releaseNote(offset);
+                notesChanged = true;
+            }
+            ++index;
         }
+        while (index < inputCount
+               && std::abs(juce::jlimit(0.0, duration, midi[index].getTimeStamp() - fc.midiBufferOffset) - offset) < epsilon);
 
-        nextGridBeat += noteDurationBeats;
+        if (notesChanged)
+            updateSortedNotes();
+        advanceTo(offset, true);
     }
+    advanceTo(duration, false);
+    stoppedModeBeats = fc.isPlaying ? ts.toBeats(fc.editTime.getEnd()).inBeats()
+                                    : startBeats + duration * beatsPerSecond;
 
+    for (int index = inputCount; --index >= 0;)
+        if (midi[index].isNoteOnOrOff())
+            midi.remove(index);
     midi.sortByTimestamp();
 }

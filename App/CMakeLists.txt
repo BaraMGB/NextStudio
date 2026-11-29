@@ -493,7 +493,8 @@ if(BUILD_TESTING)
             ${CMAKE_CURRENT_SOURCE_DIR}/src/PeakLimiterPlugin.cpp
             ${CMAKE_CURRENT_SOURCE_DIR}/src/SimpleSynthPlugin.cpp
             ${CMAKE_CURRENT_SOURCE_DIR}/src/ArpeggiatorPlugin.cpp
-            ${CMAKE_CURRENT_SOURCE_DIR}/tests/PluginAutomationTests.cpp)
+            ${CMAKE_CURRENT_SOURCE_DIR}/tests/PluginAutomationTests.cpp
+            ${CMAKE_CURRENT_SOURCE_DIR}/tests/ArpeggiatorTests.cpp)
 
     target_include_directories(PluginAutomationTests PRIVATE include)
     target_link_libraries(PluginAutomationTests PRIVATE
@@ -504,6 +505,7 @@ if(BUILD_TESTING)
             TRACKTION_JUCE7=1 JUCE_MODAL_LOOPS_PERMITTED=1
             JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
     add_test(NAME PluginAutomation COMMAND PluginAutomationTests)
+    add_test(NAME Arpeggiator COMMAND PluginAutomationTests --arpeggiator)
 
     juce_add_console_app(PitchShiftDragTests
             PRODUCT_NAME "PitchShiftDragTests")

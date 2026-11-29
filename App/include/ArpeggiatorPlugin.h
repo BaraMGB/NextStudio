@@ -86,7 +86,7 @@ private:
     };
 
     std::vector<NoteInfo> heldNotes;
-    std::vector<int> sortedNotes;
+    std::vector<NoteInfo> sortedNotes;
     int m_sortedOctave = -1;
 
     int currentStep = 0;
@@ -99,7 +99,7 @@ private:
     bool wasPlaying = false;
 
     void updateSortedNotes();
-    int getNextNote();
+    NoteInfo getNextNote();
     double getRateInBeats(float rateIndex);
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(ArpeggiatorPlugin)

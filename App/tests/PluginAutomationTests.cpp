@@ -361,7 +361,9 @@ void check(const std::string &name, Fn fn)
 }
 } // namespace
 
-int main()
+int runArpeggiatorTests(tracktion_engine::Engine &engine);
+
+int main(int argc, char **argv)
 {
     juce::ScopedJuceInitialiser_GUI initialiseJuce;
     te::Engine engine("NextStudioPluginAutomationTests");
@@ -373,6 +375,8 @@ int main()
     engine.getPluginManager().createBuiltInType<PeakLimiterPlugin>();
     engine.getPluginManager().createBuiltInType<SimpleSynthPlugin>();
     engine.getPluginManager().createBuiltInType<ArpeggiatorPlugin>();
+    if (argc == 2 && std::string(argv[1]) == "--arpeggiator")
+        return runArpeggiatorTests(engine);
 
     const auto cases = audioCases();
     for (const auto &test : cases)

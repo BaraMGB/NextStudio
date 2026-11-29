@@ -176,9 +176,11 @@ def project_variant(seed, track_id, kind, variant):
     return ET.ElementTree(root)
 
 
-def load_variant(session, output, project, seed, track_id, kind, variant):
+def load_variant(session, output, project, seed, track_id, kind, variant, tree=None):
     session.shell("stop")
-    project_variant(seed, track_id, kind, variant).write(project, encoding="utf-8", xml_declaration=True)
+    if tree is None:
+        tree = project_variant(seed, track_id, kind, variant)
+    tree.write(project, encoding="utf-8", xml_declaration=True)
     shutil.copyfile(project, output / (variant + ".tracktionedit"))
     session.click(44, 310)  # Switch away first: clicking the active Projects tab collapses it.
     session.click(44, 45)  # Projects
@@ -310,9 +312,9 @@ def run_case(args, kind, sink):
             rhythm = None
             waveform_error = None
             if midi_only:
-                # #114's separately tracked timing behavior makes phase-identical
-                # Arpeggiator exports an invalid oracle. Check the actual audible
-                # rate instead, allowing one pulse at a window boundary.
+                # This automation fixture checks audible rate, allowing one
+                # pulse at a window boundary. Exact input timing and velocity
+                # have a separate explicit-note reference regression.
                 rhythm = {"reference": burst_count(expected), "export": burst_count(actual),
                           "device": burst_count(recorded)}
                 require(abs(rhythm["export"] - rhythm["reference"]) <= 1,
