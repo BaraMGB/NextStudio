@@ -72,6 +72,10 @@ Stereo Link controls whether stereo channels share gain reduction.
 
 For buses, full mixes, and most stereo tracks, linked mode is the safer starting point.
 
+## Automation
+
+Input, Ceiling, Release and Stereo Link follow automation during playback and rendering independently of editor refresh. The fixed 3 ms look-ahead and existing gain-recovery behavior are unchanged; check the rendered result when automating limiting settings.
+
 ## Metering
 
 The plug-in exposes three live measurements:

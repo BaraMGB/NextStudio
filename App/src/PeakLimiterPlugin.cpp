@@ -103,14 +103,12 @@ PeakLimiterPlugin::PeakLimiterPlugin(te::PluginCreationInfo info)
         });
     m_linkChannelsParam->attachToCurrentValue(m_linkChannelsValue);
 
-    state.addListener(this);
-    updateAtomics();
+    refreshAudioParameters();
     updateDerivedParameters();
 }
 
 PeakLimiterPlugin::~PeakLimiterPlugin()
 {
-    state.removeListener(this);
     notifyListenersOfDeletion();
 
     m_inputGainParam->detachFromCurrentValue();
@@ -182,6 +180,7 @@ void PeakLimiterPlugin::deinitialise() { reset(); }
 
 void PeakLimiterPlugin::reset()
 {
+    refreshAudioParameters();
     for (auto &buffer : m_delayBuffers)
         std::fill(buffer.begin(), buffer.end(), 0.0f);
 
@@ -199,18 +198,12 @@ void PeakLimiterPlugin::reset()
 
 void PeakLimiterPlugin::midiPanic() { reset(); }
 
-void PeakLimiterPlugin::valueTreePropertyChanged(juce::ValueTree &v, const juce::Identifier &)
+void PeakLimiterPlugin::refreshAudioParameters()
 {
-    if (v == state)
-        updateAtomics();
-}
-
-void PeakLimiterPlugin::updateAtomics()
-{
-    m_audioParams.inputGainDb.store(juce::jlimit(minInputGainDb, maxInputGainDb, m_inputGainValue.get()), std::memory_order_relaxed);
-    m_audioParams.ceilingDb.store(juce::jlimit(minCeilingDb, maxCeilingDb, m_ceilingValue.get()), std::memory_order_relaxed);
-    m_audioParams.releaseMs.store(juce::jlimit(minReleaseMs, maxReleaseMs, m_releaseValue.get()), std::memory_order_relaxed);
-    m_audioParams.linkChannels.store(m_linkChannelsValue.get() >= 0.5f ? 1 : 0, std::memory_order_relaxed);
+    m_audioParams.inputGainDb.store(juce::jlimit(minInputGainDb, maxInputGainDb, m_inputGainParam->getCurrentValue()), std::memory_order_relaxed);
+    m_audioParams.ceilingDb.store(juce::jlimit(minCeilingDb, maxCeilingDb, m_ceilingParam->getCurrentValue()), std::memory_order_relaxed);
+    m_audioParams.releaseMs.store(juce::jlimit(minReleaseMs, maxReleaseMs, m_releaseParam->getCurrentValue()), std::memory_order_relaxed);
+    m_audioParams.linkChannels.store(m_linkChannelsParam->getCurrentValue() >= 0.5f ? 1 : 0, std::memory_order_relaxed);
 }
 
 void PeakLimiterPlugin::updateDerivedParameters()
@@ -229,6 +222,7 @@ float PeakLimiterPlugin::computeReleaseCoeff(float releaseMs, double sampleRate)
 
 void PeakLimiterPlugin::applyToBuffer(const te::PluginRenderContext &fc)
 {
+    refreshAudioParameters();
     if (fc.destBuffer == nullptr || fc.bufferNumSamples <= 0)
         return;
 
@@ -335,7 +329,5 @@ void PeakLimiterPlugin::restorePluginStateFromValueTree(const juce::ValueTree &v
 
     for (auto parameter : getAutomatableParameters())
         parameter->updateFromAttachedValue();
-
-    updateAtomics();
     reset();
 }

@@ -21,3 +21,7 @@
 ## Graph
 
 Live sweep progression of the phaser LFO, visualising depth, rate, and feedback interaction.
+
+## Automation
+
+Depth, Rate, Feedback and Mix follow automation during playback and rendering independently of editor refresh. The JUCE phaser retains its existing processing and parameter transitions.

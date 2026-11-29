@@ -278,6 +278,16 @@ JUCE components, selection changes, most Tracktion model mutations, and `ValueTr
 
 Audio callbacks are managed by Tracktion/JUCE. GUI listeners and file I/O must not be introduced into real-time processing paths. Plug-in DSP code should avoid allocation, locks, and message-thread APIs in audio callbacks.
 
+### Built-in plugin automation
+
+Filter, Delay, Chorus, Phaser, Saturation, Peak Limiter, Simple Synth and Arpeggiator refresh their processing snapshots from `AutomatableParameter::getCurrentValue()` at the start of each block, after Tracktion's `applyToBufferWithAutomation()` has advanced the parameter streams. Attached `CachedValue` properties remain the persistence/UI representation: automation updates those properties asynchronously, so neither they nor ValueTree notifications are an authoritative DSP/MIDI source.
+
+The private processing snapshots have no ValueTree/message-thread publisher. Constructor setup and serialized engine lifecycle operations may initialize them; normal playback refreshes them on the processing thread. Resets that initialize smoothers from parameter values refresh first. Preset restoration updates the live parameters through the existing engine APIs, and the next block consumes them. Parameter IDs, persisted state keys, bounds and existing smoothing/transition policies are unchanged. Reading automation must not add Undo actions or perform UI work.
+
+Derived state must also follow those values: the limiter recomputes gain/release coefficients per block, the synth updates its existing voice/render paths, and the Arpeggiator rebuilds its sorted octave expansion when the octave parameter changes even with unchanged held notes. The Arpeggiator reserves its bounded MIDI-note/expanded-note storage during construction and sorts held pitches in place so this rebuild does not introduce processing-time allocation. Its separate event-order and fixed-velocity limitations are not changed by the automation fix.
+
+[Plugin automation tests](../development/testing.md#built-in-plugin-automation) exercise the production audio/MIDI paths without pumping message-thread notifications.
+
 ## Event-flow examples
 
 ### Editing a note velocity in `NotePropertiesBar`

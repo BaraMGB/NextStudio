@@ -24,6 +24,10 @@
 | HP Cutoff | — | Highpass filter in the feedback path |
 | LP Cutoff | — | Lowpass filter in the feedback path |
 
+## Automation
+
+The controls follow automation during playback and rendering without requiring an open editor. Time applies with Sync off; Division applies with Sync on. Stereo Offset and Ping Pong Amount retain their mode-dependent behavior, and delay-time changes keep their existing smoothing.
+
 ## Layout
 
 The delay-space graph sits beside the Mode, Sync and Division choices and two rows of knobs. Its header shows only **DELAY SPACE**; current mode/timing values are visible in their controls. The layout adapts to the available Track Chain width without duplicating those values in the graph header.

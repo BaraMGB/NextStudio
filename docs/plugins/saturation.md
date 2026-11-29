@@ -37,3 +37,7 @@ Live input and output level meters.
 ## Graph
 
 Live transfer curve showing the distortion behaviour of the currently selected mode.
+
+## Automation
+
+All controls follow automation during playback and rendering without waiting for the editor to refresh. Continuous controls retain their existing smoothing; Mode and Quality changes retain their fade-out/fade-in transition rather than switching abruptly.

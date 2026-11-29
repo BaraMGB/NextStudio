@@ -50,6 +50,7 @@ The current suites are:
 | `MetronomeSampleManager` | WAV validation, settings-relative managed copies, source independence, and role-specific cleanup | `App/tests/MetronomeSampleManagerTests.cpp` |
 | `ThemePresetModel` | preset validation/lifecycle, color conversion, scalable preset-browser filtering, and mouse-wheel forwarding from the inline hex editor | `App/tests/ThemePresetModelTests.cpp` |
 | `EqBandReset` | all four EQ bands, parameter-owned factory defaults, synchronous updates, and atomic undo/redo | `App/tests/EqBandResetTests.cpp` |
+| `PluginAutomation` | live automation-to-audio/MIDI transfer for all own automatable plugins, manual-reference/control comparisons without UI dispatch, sample rates/block sizes/channels, state round trips, reset and bypass | `App/tests/PluginAutomationTests.cpp` |
 
 ## Folder collection validation
 
@@ -74,6 +75,37 @@ Requires the native cursor fixture dependencies above, FFmpeg, Pillow and a runn
 The broken-cache case pre-seeds an unreadable WAV proxy before importing a valid MP3. It checks audible preview, direct arrangement playback despite that cache entry, and actual playback after saving/reopening a legacy project with `proxyAllowed=1`. `--broken-proxy-only` runs just this scenario. `ClipOverwriteCommandTests` also uses the generated MP3 fixture in `App/tests/fixtures/` to verify direct playback configuration, WAV exclusion, legacy migration, persistence and atomic undo/redo.
 
 Evidence includes output recordings, PipeWire graphs, live captures, model snapshots, results and the binary hash. Coverage does not include physical speakers/hardware drivers, Windows/macOS, damaged source MP3s or all encoders; the seeded bad-cache scenario reproduces one concrete failure mechanism, not proof of the cause of every reported silent clip.
+
+## Built-in plugin automation
+
+`PluginAutomationTests` compiles the production Filter, Delay, Chorus, Phaser, Saturation, Peak Limiter, Simple Synth and Arpeggiator implementations. It drives real Tracktion automation curves through `applyToBufferWithAutomation()` without dispatching UI messages, comparing their audio samples or generated MIDI events to a manually scheduled reference in a separate edit. An unchanged third plugin proves each fixture actually exercises an audible/MIDI-visible parameter effect; reference writes cannot contaminate the automated edit's Undo history.
+
+The cases exercise every parameter in these eight plugins, including conditional delay modes/sync, synth voice/glide/oscillator settings and octave changes with continuously held Arpeggiator notes. They cover return-to-base transitions, 44.1/48 kHz, different block sizes, mono/stereo effects, active-buffer offsets, finite output, offline-render and playing contexts, and Undo isolation. XML round trips preserve parameter IDs/values and curve points; preset restoration, reset and existing effect/instrument bypass behavior are checked separately. Random synthesis/pattern modes are not sample-identical fixtures. The matrix tests selected transitions, not every possible value/combination. It does not certify full-project export, hardware audio, native UI automation gestures, all platform builds, or the independent Arpeggiator event-order/velocity issues.
+
+```bash
+BUILD_JOBS=12 ./build.sh rd
+ctest --test-dir autobuild/RelWithDebInfo -R '^PluginAutomation$' --output-on-failure
+```
+
+Use an available display or a private Xvfb display on headless Linux. The [state/event reference](../architecture/state-and-events.md#built-in-plugin-automation) owns the parameter-source/thread contract.
+
+### Native playback and project export
+
+For an application-level check using the debug shell, real device output and the Render panel:
+
+```bash
+xvfb-run -a -s '-screen 0 1600x1000x24' \
+  python3 tools/native-plugin-automation-regression.py \
+  --output /path/to/new/automation-evidence
+```
+
+Requires the native cursor fixture dependencies, FFmpeg, Pillow and a running PipeWire server (`pw-cli`, `pw-dump`, `pw-record`). `--binary`, `--display`, `--delay` and `--only` (a tested plugin type ID) are supported. The output directory must not already exist. The fixture creates its own temporary output sink without changing the system default or routing audio to speakers, starts a fresh debug-shell workspace for each plugin, and saves a real MIDI project. It writes controlled plugin/automation variants only into that sandbox and reopens them through Projects, explicitly discarding only previous disposable fixture changes when prompted. Plugin editors remain closed.
+
+One representative parameter per plugin runs through initial → changed → initial values over eight seconds: Filter Frequency (200 → 8000 → 200 Hz), Delay/Chorus/Phaser Mix, Saturation Drive, Limiter Ceiling, Synth Level and Arpeggiator Rate. The test records the actual PipeWire sink during debug-shell Play/Stop, exports the automated project through the real Render panel, then opens and exports fixed-initial and fixed-changed reference projects. Away from transitions, the seven audio-plugin exports must match the appropriate reference with under 2% normalized RMS sample error. References must differ by over 10%, preventing a silent/no-op fixture from passing; the limiter fixture includes input gain to ensure the ceiling actually limits the signal. Recorded playback and export full-band window RMS must agree within 12%. An additional waveform comparison applies the same five-sample moving average to both signals to reduce near-Nyquist resampler differences, fits a single capture latency from the initial unautomated window, then requires under 15% normalized error in every window without refitting. Signal onset is detected at 5 ms resolution, and the latency fit is bounded to ±10 ms around it. These checks do not claim bit-identical device delivery.
+
+Controlled Chorus/Phaser fixtures use zero modulation depth for repeatable reference phases; the console suite covers their modulation parameters. Arpeggiator uses a single held pitch and checks actual audio-burst counts against the fixed-rate exports in each window, allowing one burst at a window boundary. It requires a clear rate difference between the two references and matching playback/export counts and levels. Phase-identical Arpeggiator exports are deliberately not required because of the separately tracked event-timing behavior (#114); this is not complete MIDI-event validation or acceptance of that issue. Evidence retains the binary hash, project variants, loaded automation-point dumps, actual recordings, three WAV exports per plugin, screenshots, PipeWire graph and numeric comparisons. Every requested case must pass. No application code or debug command is added by this fixture.
+
+This covers these Linux/X11 workflows and representative playback/export settings, not physical speakers/hardware drivers, every parameter combination, native drawing of automation curves, Windows/macOS, or the separate Arpeggiator timing/velocity bugs. For manual acceptance, also draw automation through the UI, save/reopen ordinary projects and listen for artifacts.
 
 ## MIDI startup routing
 

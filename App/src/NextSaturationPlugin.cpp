@@ -76,13 +76,11 @@ NextSaturationPlugin::NextSaturationPlugin(te::PluginCreationInfo info)
     m_toneFilter2x.setType(juce::dsp::StateVariableTPTFilterType::lowpass);
     m_toneFilter4x.setType(juce::dsp::StateVariableTPTFilterType::lowpass);
 
-    state.addListener(this);
-    updateAtomics();
+    refreshAudioParameters();
 }
 
 NextSaturationPlugin::~NextSaturationPlugin()
 {
-    state.removeListener(this);
     notifyListenersOfDeletion();
 
     m_inputParam->detachFromCurrentValue();
@@ -151,6 +149,7 @@ void NextSaturationPlugin::deinitialise()
 
 void NextSaturationPlugin::reset()
 {
+    refreshAudioParameters();
     m_oversampling2x.reset();
     m_oversampling4x.reset();
     m_toneFilter1x.reset();
@@ -179,12 +178,6 @@ void NextSaturationPlugin::reset()
 }
 
 void NextSaturationPlugin::midiPanic() { reset(); }
-
-void NextSaturationPlugin::valueTreePropertyChanged(juce::ValueTree &v, const juce::Identifier &)
-{
-    if (v == state)
-        updateAtomics();
-}
 
 juce::String NextSaturationPlugin::modeToText(int modeValue)
 {
@@ -236,16 +229,16 @@ int NextSaturationPlugin::textToQuality(const juce::String &text)
     return NextSaturationPlugin::quality1x;
 }
 
-void NextSaturationPlugin::updateAtomics()
+void NextSaturationPlugin::refreshAudioParameters()
 {
-    m_audioParams.inputDb.store(m_inputValue.get(), std::memory_order_relaxed);
-    m_audioParams.driveDb.store(m_driveValue.get(), std::memory_order_relaxed);
-    m_audioParams.mix.store(m_mixValue.get(), std::memory_order_relaxed);
-    m_audioParams.outputDb.store(m_outputValue.get(), std::memory_order_relaxed);
-    m_audioParams.tone.store(m_toneValue.get(), std::memory_order_relaxed);
-    m_audioParams.bias.store(m_biasValue.get(), std::memory_order_relaxed);
-    m_audioParams.mode.store(juce::jlimit(0, 2, (int)std::round(m_modeValue.get())), std::memory_order_relaxed);
-    m_audioParams.quality.store(juce::jlimit(0, 2, (int)std::round(m_qualityValue.get())), std::memory_order_relaxed);
+    m_audioParams.inputDb.store(m_inputParam->getCurrentValue(), std::memory_order_relaxed);
+    m_audioParams.driveDb.store(m_driveParam->getCurrentValue(), std::memory_order_relaxed);
+    m_audioParams.mix.store(m_mixParam->getCurrentValue(), std::memory_order_relaxed);
+    m_audioParams.outputDb.store(m_outputParam->getCurrentValue(), std::memory_order_relaxed);
+    m_audioParams.tone.store(m_toneParam->getCurrentValue(), std::memory_order_relaxed);
+    m_audioParams.bias.store(m_biasParam->getCurrentValue(), std::memory_order_relaxed);
+    m_audioParams.mode.store(juce::jlimit(0, 2, (int)std::round(m_modeParam->getCurrentValue())), std::memory_order_relaxed);
+    m_audioParams.quality.store(juce::jlimit(0, 2, (int)std::round(m_qualityParam->getCurrentValue())), std::memory_order_relaxed);
 }
 
 float NextSaturationPlugin::saturateSample(float x, int modeValue)
@@ -302,6 +295,7 @@ void NextSaturationPlugin::processSaturationBlock(juce::dsp::AudioBlock<float> b
 
 void NextSaturationPlugin::applyToBuffer(const te::PluginRenderContext &fc)
 {
+    refreshAudioParameters();
     if (fc.destBuffer == nullptr || fc.bufferNumSamples <= 0 || !isEnabled())
         return;
 
@@ -471,6 +465,4 @@ void NextSaturationPlugin::restorePluginStateFromValueTree(const juce::ValueTree
 
     for (auto p : getAutomatableParameters())
         p->updateFromAttachedValue();
-
-    updateAtomics();
 }

@@ -225,13 +225,11 @@ SimpleSynthPlugin::SimpleSynthPlugin(te::PluginCreationInfo info)
     setupParam(filterSustainParam, filterSustainValue, "filterSustain", "Filter Sustain", {0.0f, 1.0f}, 1.0f);
     setupParam(filterReleaseParam, filterReleaseValue, "filterRelease", "Filter Release", {0.0f, 5.0f}, 0.001f);
 
-    state.addListener(this);
-    updateAtomics();
+    refreshAudioParameters();
 }
 
 SimpleSynthPlugin::~SimpleSynthPlugin()
 {
-    state.removeListener(this);
     notifyListenersOfDeletion();
 
     levelParam->detachFromCurrentValue();
@@ -266,47 +264,41 @@ SimpleSynthPlugin::~SimpleSynthPlugin()
     filterReleaseParam->detachFromCurrentValue();
 }
 
-void SimpleSynthPlugin::valueTreePropertyChanged(juce::ValueTree &v, const juce::Identifier &)
+void SimpleSynthPlugin::refreshAudioParameters()
 {
-    if (v == state)
-        updateAtomics();
-}
+    audioParams.level = levelParam->getCurrentValue();
+    audioParams.coarseTune = coarseTuneParam->getCurrentValue();
+    audioParams.fineTune = fineTuneParam->getCurrentValue();
 
-void SimpleSynthPlugin::updateAtomics()
-{
-    audioParams.level = levelValue.get();
-    audioParams.coarseTune = coarseTuneValue.get();
-    audioParams.fineTune = fineTuneValue.get();
+    audioParams.osc2Enabled = osc2EnabledParam->getCurrentValue();
+    audioParams.osc2Wave = osc2WaveParam->getCurrentValue();
+    audioParams.osc2Coarse = osc2CoarseParam->getCurrentValue();
+    audioParams.osc2Fine = osc2FineParam->getCurrentValue();
+    audioParams.osc2Level = osc2LevelParam->getCurrentValue();
+    audioParams.mixMode = mixModeParam->getCurrentValue();
+    audioParams.crossModAmount = crossModAmountParam->getCurrentValue();
 
-    audioParams.osc2Enabled = osc2EnabledValue.get();
-    audioParams.osc2Wave = osc2WaveValue.get();
-    audioParams.osc2Coarse = osc2CoarseValue.get();
-    audioParams.osc2Fine = osc2FineValue.get();
-    audioParams.osc2Level = osc2LevelValue.get();
-    audioParams.mixMode = mixModeValue.get();
-    audioParams.crossModAmount = crossModAmountValue.get();
-
-    audioParams.wave = waveValue.get();
-    audioParams.attack = attackValue.get();
-    audioParams.decay = decayValue.get();
-    audioParams.sustain = sustainValue.get();
-    audioParams.release = releaseValue.get();
-    audioParams.unisonOrder = unisonOrderValue.get();
-    audioParams.unisonDetune = unisonDetuneValue.get();
-    audioParams.unisonSpread = unisonSpreadValue.get();
-    audioParams.retrigger = retriggerValue.get();
-    audioParams.voiceMode = voiceModeValue.get();
-    audioParams.glideMode = glideModeValue.get();
-    audioParams.glideTime = glideTimeValue.get();
-    audioParams.filterType = filterTypeValue.get();
-    audioParams.filterCutoff = filterCutoffValue.get();
-    audioParams.filterRes = filterResValue.get();
-    audioParams.filterDrive = filterDriveValue.get();
-    audioParams.filterEnvAmount = filterEnvAmountValue.get();
-    audioParams.filterAttack = filterAttackValue.get();
-    audioParams.filterDecay = filterDecayValue.get();
-    audioParams.filterSustain = filterSustainValue.get();
-    audioParams.filterRelease = filterReleaseValue.get();
+    audioParams.wave = waveParam->getCurrentValue();
+    audioParams.attack = attackParam->getCurrentValue();
+    audioParams.decay = decayParam->getCurrentValue();
+    audioParams.sustain = sustainParam->getCurrentValue();
+    audioParams.release = releaseParam->getCurrentValue();
+    audioParams.unisonOrder = unisonOrderParam->getCurrentValue();
+    audioParams.unisonDetune = unisonDetuneParam->getCurrentValue();
+    audioParams.unisonSpread = unisonSpreadParam->getCurrentValue();
+    audioParams.retrigger = retriggerParam->getCurrentValue();
+    audioParams.voiceMode = voiceModeParam->getCurrentValue();
+    audioParams.glideMode = glideModeParam->getCurrentValue();
+    audioParams.glideTime = glideTimeParam->getCurrentValue();
+    audioParams.filterType = filterTypeParam->getCurrentValue();
+    audioParams.filterCutoff = filterCutoffParam->getCurrentValue();
+    audioParams.filterRes = filterResParam->getCurrentValue();
+    audioParams.filterDrive = filterDriveParam->getCurrentValue();
+    audioParams.filterEnvAmount = filterEnvAmountParam->getCurrentValue();
+    audioParams.filterAttack = filterAttackParam->getCurrentValue();
+    audioParams.filterDecay = filterDecayParam->getCurrentValue();
+    audioParams.filterSustain = filterSustainParam->getCurrentValue();
+    audioParams.filterRelease = filterReleaseParam->getCurrentValue();
 }
 
 void SimpleSynthPlugin::getChannelNames(juce::StringArray *ins, juce::StringArray *outs)
@@ -360,6 +352,7 @@ void SimpleSynthPlugin::reset() { midiPanic(); }
 
 void SimpleSynthPlugin::applyToBuffer(const te::PluginRenderContext &fc)
 {
+    refreshAudioParameters();
     // 1. Basic Buffer Validation
     if (fc.destBuffer == nullptr || fc.bufferNumSamples == 0)
         return;
@@ -1180,8 +1173,6 @@ void SimpleSynthPlugin::restorePluginStateFromValueTree(const juce::ValueTree &v
     restore(filterSustainParam, "filterSustain");
     restore(filterReleaseParam, "filterRelease");
 
-    // updateAtomics will be called via valueTreePropertyChanged when parameters update the state
-    updateAtomics();
 }
 
 void SimpleSynthPlugin::triggerNote(int note, float velocity, int unisonOrder, bool retrigger, float startCutoff, float drive, const juce::ADSR::Parameters &ampParams, const juce::ADSR::Parameters &filterParams, int glideStartNote, float glideTimeSeconds)

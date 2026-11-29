@@ -104,13 +104,15 @@ ArpeggiatorPlugin::ArpeggiatorPlugin(PluginCreationInfo info)
     octaveParam->attachToCurrentValue(octaveValue);
     gateParam->attachToCurrentValue(gateValue);
 
-    state.addListener(this);
-    updateAtomics();
+    // MIDI notes are unique pitches; reserve the complete four-octave expansion
+    // before processing so octave automation does not allocate on the audio thread.
+    heldNotes.reserve(128);
+    sortedNotes.reserve(128 * 4);
+    refreshAudioParameters();
 }
 
 ArpeggiatorPlugin::~ArpeggiatorPlugin()
 {
-    state.removeListener(this);
     notifyListenersOfDeletion();
 
     modeParam->detachFromCurrentValue();
@@ -119,7 +121,7 @@ ArpeggiatorPlugin::~ArpeggiatorPlugin()
     gateParam->detachFromCurrentValue();
 }
 
-void ArpeggiatorPlugin::initialise(const PluginInitialisationInfo &info) { updateAtomics(); }
+void ArpeggiatorPlugin::initialise(const PluginInitialisationInfo &info) { refreshAudioParameters(); }
 
 void ArpeggiatorPlugin::deinitialise() {}
 
@@ -136,18 +138,12 @@ void ArpeggiatorPlugin::reset()
     wasPlaying = false;
 }
 
-void ArpeggiatorPlugin::valueTreePropertyChanged(juce::ValueTree &v, const juce::Identifier &i)
+void ArpeggiatorPlugin::refreshAudioParameters()
 {
-    if (v == state)
-        updateAtomics();
-}
-
-void ArpeggiatorPlugin::updateAtomics()
-{
-    audioParams.mode = modeValue.get();
-    audioParams.rate = rateValue.get();
-    audioParams.octave = octaveValue.get();
-    audioParams.gate = gateValue.get();
+    audioParams.mode = modeParam->getCurrentValue();
+    audioParams.rate = rateParam->getCurrentValue();
+    audioParams.octave = octaveParam->getCurrentValue();
+    audioParams.gate = gateParam->getCurrentValue();
 }
 
 void ArpeggiatorPlugin::restorePluginStateFromValueTree(const juce::ValueTree &v)
@@ -162,8 +158,6 @@ void ArpeggiatorPlugin::restorePluginStateFromValueTree(const juce::ValueTree &v
     restore(rateParam, "rate");
     restore(octaveParam, "octave");
     restore(gateParam, "gate");
-
-    updateAtomics();
 }
 
 void ArpeggiatorPlugin::midiPanic()
@@ -188,22 +182,21 @@ double ArpeggiatorPlugin::getRateInBeats(float rateIndex)
 void ArpeggiatorPlugin::updateSortedNotes()
 {
     sortedNotes.clear();
+    m_sortedOctave = juce::roundToInt(audioParams.octave.load());
 
     if (heldNotes.empty())
         return;
 
-    std::vector<int> baseNotes;
-    for (auto &n : heldNotes)
-        baseNotes.push_back(n.note);
-    std::sort(baseNotes.begin(), baseNotes.end());
+    std::sort(heldNotes.begin(), heldNotes.end(), [](const NoteInfo &a, const NoteInfo &b)
+              { return a.note < b.note; });
 
     int octaves = std::round(audioParams.octave) + 1;
 
     for (int oct = 0; oct < octaves; ++oct)
     {
-        for (int note : baseNotes)
+        for (const auto &held : heldNotes)
         {
-            int newNote = note + (oct * 12);
+            int newNote = held.note + (oct * 12);
             if (newNote <= 127)
                 sortedNotes.push_back(newNote);
         }
@@ -267,8 +260,9 @@ int ArpeggiatorPlugin::getNextNote()
 
 void ArpeggiatorPlugin::applyToBuffer(const PluginRenderContext &fc)
 {
+    refreshAudioParameters();
     auto &midi = *fc.bufferForMidiMessages;
-    bool notesChanged = false;
+    bool notesChanged = m_sortedOctave != juce::roundToInt(audioParams.octave.load());
 
     const bool justStopped = (wasPlaying && !fc.isPlaying);
     wasPlaying = fc.isPlaying;

@@ -93,13 +93,11 @@ NextDelayPlugin::NextDelayPlugin(te::PluginCreationInfo info)
     lpCutoffParam = addParam("lpCutoff", "LP", {20.0f, 20000.0f, 0.0f, skewedCutoffRange}, [](float v) { return juce::String(juce::roundToInt(v)) + " Hz"; }, [](const juce::String &s) { return juce::jlimit(20.0f, 20000.0f, s.getFloatValue()); });
     lpCutoffParam->attachToCurrentValue(lpCutoffValue);
 
-    state.addListener(this);
-    updateAtomics();
+    refreshAudioParameters();
 }
 
 NextDelayPlugin::~NextDelayPlugin()
 {
-    state.removeListener(this);
     notifyListenersOfDeletion();
 
     modeParam->detachFromCurrentValue();
@@ -147,6 +145,7 @@ void NextDelayPlugin::deinitialise() { m_delayLine.reset(); }
 
 void NextDelayPlugin::reset()
 {
+    refreshAudioParameters();
     m_delayLine.reset();
     for (int ch = 0; ch < maxChannels; ++ch)
     {
@@ -162,24 +161,18 @@ void NextDelayPlugin::reset()
 
 void NextDelayPlugin::midiPanic() { reset(); }
 
-void NextDelayPlugin::valueTreePropertyChanged(juce::ValueTree &v, const juce::Identifier &)
+void NextDelayPlugin::refreshAudioParameters()
 {
-    if (v == state)
-        updateAtomics();
-}
-
-void NextDelayPlugin::updateAtomics()
-{
-    audioParams.mode.store(modeValue.get(), std::memory_order_relaxed);
-    audioParams.syncEnabled.store(syncEnabledValue.get(), std::memory_order_relaxed);
-    audioParams.syncDivision.store(syncDivisionValue.get(), std::memory_order_relaxed);
-    audioParams.timeMs.store(timeMsValue.get(), std::memory_order_relaxed);
-    audioParams.feedback.store(feedbackValue.get(), std::memory_order_relaxed);
-    audioParams.mix.store(mixValue.get(), std::memory_order_relaxed);
-    audioParams.stereoOffsetMs.store(stereoOffsetValue.get(), std::memory_order_relaxed);
-    audioParams.pingPongAmount.store(pingPongAmountValue.get(), std::memory_order_relaxed);
-    audioParams.hpCutoff.store(hpCutoffValue.get(), std::memory_order_relaxed);
-    audioParams.lpCutoff.store(lpCutoffValue.get(), std::memory_order_relaxed);
+    audioParams.mode.store(modeParam->getCurrentValue(), std::memory_order_relaxed);
+    audioParams.syncEnabled.store(syncEnabledParam->getCurrentValue(), std::memory_order_relaxed);
+    audioParams.syncDivision.store(syncDivisionParam->getCurrentValue(), std::memory_order_relaxed);
+    audioParams.timeMs.store(timeMsParam->getCurrentValue(), std::memory_order_relaxed);
+    audioParams.feedback.store(feedbackParam->getCurrentValue(), std::memory_order_relaxed);
+    audioParams.mix.store(mixParam->getCurrentValue(), std::memory_order_relaxed);
+    audioParams.stereoOffsetMs.store(stereoOffsetParam->getCurrentValue(), std::memory_order_relaxed);
+    audioParams.pingPongAmount.store(pingPongAmountParam->getCurrentValue(), std::memory_order_relaxed);
+    audioParams.hpCutoff.store(hpCutoffParam->getCurrentValue(), std::memory_order_relaxed);
+    audioParams.lpCutoff.store(lpCutoffParam->getCurrentValue(), std::memory_order_relaxed);
 }
 
 void NextDelayPlugin::updateFilterCutoffs(float hpCutoffHz, float lpCutoffHz)
@@ -237,6 +230,7 @@ float NextDelayPlugin::getSyncedDelayMs(int divisionIndex, double bpm) const
 
 void NextDelayPlugin::applyToBuffer(const te::PluginRenderContext &fc)
 {
+    refreshAudioParameters();
     if (fc.destBuffer == nullptr || fc.bufferNumSamples <= 0)
         return;
 
@@ -373,6 +367,4 @@ void NextDelayPlugin::restorePluginStateFromValueTree(const juce::ValueTree &v)
 
     for (auto p : getAutomatableParameters())
         p->updateFromAttachedValue();
-
-    updateAtomics();
 }

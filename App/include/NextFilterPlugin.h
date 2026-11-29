@@ -53,9 +53,10 @@ public:
     void midiPanic() override;
     void restorePluginStateFromValueTree(const juce::ValueTree &) override;
 
-    void valueTreePropertyChanged(juce::ValueTree &, const juce::Identifier &) override;
 
 private:
+    // Processing-thread snapshot. Read live automation values once per block;
+    // ValueTree/CachedValue updates must never publish DSP parameters.
     struct AudioParams
     {
         std::atomic<float> frequency{1400.0f};
@@ -75,7 +76,7 @@ private:
     static int textToSlope(const juce::String &);
     static int slopeToStageCount(int);
 
-    void updateAtomics();
+    void refreshAudioParameters();
 
     te::AutomatableParameter::Ptr m_freqParam;
     te::AutomatableParameter::Ptr m_resParam;

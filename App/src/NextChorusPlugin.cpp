@@ -32,13 +32,11 @@ NextChorusPlugin::NextChorusPlugin(te::PluginCreationInfo info)
     m_mixProportionParam = addParam(NextChorusPlugin::mixProportionParamID, "Mix", {0.0f, 1.0f}, [](float v) { return juce::String(juce::roundToInt(v * 100.0f)) + "%"; }, [](const juce::String &s) { return juce::jlimit(0.0f, 1.0f, s.getFloatValue() / 100.0f); });
     m_mixProportionParam->attachToCurrentValue(m_mixProportionValue);
 
-    state.addListener(this);
-    updateAtomics();
+    refreshAudioParameters();
 }
 
 NextChorusPlugin::~NextChorusPlugin()
 {
-    state.removeListener(this);
     notifyListenersOfDeletion();
 
     m_depthMsParam->detachFromCurrentValue();
@@ -72,6 +70,7 @@ void NextChorusPlugin::deinitialise() { m_delayLine.reset(); }
 
 void NextChorusPlugin::reset()
 {
+    refreshAudioParameters();
     m_delayLine.reset();
 
     m_depthMsSmoothed.setCurrentAndTargetValue(juce::jlimit(minDepthMs, maxDepthMs, m_audioParams.depthMs.load(std::memory_order_relaxed)));
@@ -83,22 +82,17 @@ void NextChorusPlugin::reset()
 
 void NextChorusPlugin::midiPanic() { reset(); }
 
-void NextChorusPlugin::valueTreePropertyChanged(juce::ValueTree &v, const juce::Identifier &)
+void NextChorusPlugin::refreshAudioParameters()
 {
-    if (v == state)
-        updateAtomics();
-}
-
-void NextChorusPlugin::updateAtomics()
-{
-    m_audioParams.depthMs.store(m_depthMsValue.get(), std::memory_order_relaxed);
-    m_audioParams.speedHz.store(m_speedHzValue.get(), std::memory_order_relaxed);
-    m_audioParams.width.store(m_widthValue.get(), std::memory_order_relaxed);
-    m_audioParams.mixProportion.store(m_mixProportionValue.get(), std::memory_order_relaxed);
+    m_audioParams.depthMs.store(m_depthMsParam->getCurrentValue(), std::memory_order_relaxed);
+    m_audioParams.speedHz.store(m_speedHzParam->getCurrentValue(), std::memory_order_relaxed);
+    m_audioParams.width.store(m_widthParam->getCurrentValue(), std::memory_order_relaxed);
+    m_audioParams.mixProportion.store(m_mixProportionParam->getCurrentValue(), std::memory_order_relaxed);
 }
 
 void NextChorusPlugin::applyToBuffer(const te::PluginRenderContext &fc)
 {
+    refreshAudioParameters();
     if (fc.destBuffer == nullptr || fc.bufferNumSamples <= 0 || !isEnabled())
         return;
 
@@ -173,6 +167,4 @@ void NextChorusPlugin::restorePluginStateFromValueTree(const juce::ValueTree &v)
 
     for (auto p : getAutomatableParameters())
         p->updateFromAttachedValue();
-
-    updateAtomics();
 }

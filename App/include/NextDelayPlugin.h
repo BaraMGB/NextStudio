@@ -32,7 +32,6 @@ public:
     void midiPanic() override;
     void restorePluginStateFromValueTree(const juce::ValueTree &v) override;
 
-    void valueTreePropertyChanged(juce::ValueTree &, const juce::Identifier &) override;
 
     enum class DelayMode : int
     {
@@ -65,6 +64,8 @@ public:
     juce::CachedValue<float> lpCutoffValue;
 
 private:
+    // Processing-thread snapshot. Read live automation values once per block;
+    // ValueTree/CachedValue updates must never publish DSP parameters.
     struct AudioParams
     {
         std::atomic<float> mode{0.0f};
@@ -85,7 +86,7 @@ private:
     static constexpr float maxStereoOffsetMs = 100.0f;
     static constexpr float maxFeedback = 0.95f;
 
-    void updateAtomics();
+    void refreshAudioParameters();
     void updateFilterCutoffs(float hpCutoffHz, float lpCutoffHz);
     float getSyncedDelayMs(int divisionIndex, double bpm) const;
     static float getDivisionInQuarterNotes(int divisionIndex);

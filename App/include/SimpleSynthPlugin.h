@@ -229,6 +229,8 @@ private:
     int getActiveVoiceCount() const;
 
     // Thread-safe parameters for the Audio Thread
+    // Processing-thread snapshot. Read live automation values once per block;
+    // ValueTree/CachedValue updates must never publish DSP parameters.
     struct AudioParams
     {
         std::atomic<float> level{0.0f}, coarseTune{0.0f}, fineTune{0.0f}, wave{2.0f};
@@ -241,8 +243,7 @@ private:
         std::atomic<float> filterAttack{0.005f}, filterDecay{0.005f}, filterSustain{1.0f}, filterRelease{0.005f};
     } audioParams;
 
-    void updateAtomics();
-    void valueTreePropertyChanged(juce::ValueTree &, const juce::Identifier &) override;
+    void refreshAudioParameters();
 
     static constexpr int numVoices = 16;
     Voice voices[numVoices];

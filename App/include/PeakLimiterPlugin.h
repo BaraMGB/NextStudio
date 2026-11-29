@@ -42,13 +42,14 @@ public:
     void midiPanic() override;
     void applyToBuffer(const te::PluginRenderContext &) override;
     void restorePluginStateFromValueTree(const juce::ValueTree &) override;
-    void valueTreePropertyChanged(juce::ValueTree &, const juce::Identifier &) override;
 
     float getInputPeakDb() const { return m_inputPeakDb.load(std::memory_order_relaxed); }
     float getOutputPeakDb() const { return m_outputPeakDb.load(std::memory_order_relaxed); }
     float getGainReductionDb() const { return m_gainReductionDb.load(std::memory_order_relaxed); }
 
 private:
+    // Processing-thread snapshot. Read live automation values once per block;
+    // ValueTree/CachedValue updates must never publish DSP parameters.
     struct AudioParams
     {
         std::atomic<float> inputGainDb{0.0f};
@@ -74,7 +75,7 @@ private:
         int64_t tail = 0;
     };
 
-    void updateAtomics();
+    void refreshAudioParameters();
     void updateDerivedParameters();
     int calculateLookAheadSamples(float lookAheadMs) const;
     void pushDetectionSample(int channel, int64_t sampleIndex, float absolutePeak);

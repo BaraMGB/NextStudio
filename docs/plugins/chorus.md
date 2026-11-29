@@ -21,3 +21,7 @@
 ## Graph
 
 Live LFO modulation curve showing the current depth and speed settings.
+
+## Automation
+
+Depth, Speed, Width and Mix follow automation during playback and rendering even with the editor closed. Their existing 30 ms smoothing remains active.

@@ -38,9 +38,10 @@ public:
     void midiPanic() override;
     void restorePluginStateFromValueTree(const juce::ValueTree &v) override;
 
-    void valueTreePropertyChanged(juce::ValueTree &, const juce::Identifier &) override;
 
 private:
+    // Processing-thread snapshot. Read live automation values once per block;
+    // ValueTree/CachedValue updates must never publish DSP parameters.
     struct AudioParams
     {
         std::atomic<float> depthMs{3.0f};
@@ -56,7 +57,7 @@ private:
     static constexpr float maxSpeedHz = 10.0f;
     static constexpr float baseDelayMs = 20.0f;
 
-    void updateAtomics();
+    void refreshAudioParameters();
 
     te::AutomatableParameter::Ptr m_depthMsParam;
     te::AutomatableParameter::Ptr m_speedHzParam;

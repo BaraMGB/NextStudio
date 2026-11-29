@@ -21,13 +21,11 @@ NextPhaserPlugin::NextPhaserPlugin(te::PluginCreationInfo info)
     m_mixParam = addParam(NextPhaserPlugin::mixParamID, "Mix", {minMix, maxMix}, [](float v) { return juce::String(juce::roundToInt(v * 100.0f)) + "%"; }, [](const juce::String &s) { return juce::jlimit(minMix, maxMix, s.getFloatValue() / 100.0f); });
     m_mixParam->attachToCurrentValue(m_mixValue);
 
-    state.addListener(this);
-    updateAtomics();
+    refreshAudioParameters();
 }
 
 NextPhaserPlugin::~NextPhaserPlugin()
 {
-    state.removeListener(this);
     notifyListenersOfDeletion();
 
     m_depthParam->detachFromCurrentValue();
@@ -53,22 +51,17 @@ void NextPhaserPlugin::reset() { m_phaser.reset(); }
 
 void NextPhaserPlugin::midiPanic() { reset(); }
 
-void NextPhaserPlugin::valueTreePropertyChanged(juce::ValueTree &v, const juce::Identifier &)
+void NextPhaserPlugin::refreshAudioParameters()
 {
-    if (v == state)
-        updateAtomics();
-}
-
-void NextPhaserPlugin::updateAtomics()
-{
-    m_audioParams.depth.store(m_depthValue.get(), std::memory_order_relaxed);
-    m_audioParams.rateHz.store(m_rateValue.get(), std::memory_order_relaxed);
-    m_audioParams.feedback.store(m_feedbackValue.get(), std::memory_order_relaxed);
-    m_audioParams.mix.store(m_mixValue.get(), std::memory_order_relaxed);
+    m_audioParams.depth.store(m_depthParam->getCurrentValue(), std::memory_order_relaxed);
+    m_audioParams.rateHz.store(m_rateParam->getCurrentValue(), std::memory_order_relaxed);
+    m_audioParams.feedback.store(m_feedbackParam->getCurrentValue(), std::memory_order_relaxed);
+    m_audioParams.mix.store(m_mixParam->getCurrentValue(), std::memory_order_relaxed);
 }
 
 void NextPhaserPlugin::applyToBuffer(const te::PluginRenderContext &fc)
 {
+    refreshAudioParameters();
     if (fc.destBuffer == nullptr || fc.bufferNumSamples <= 0 || !isEnabled())
         return;
 
@@ -105,6 +98,4 @@ void NextPhaserPlugin::restorePluginStateFromValueTree(const juce::ValueTree &v)
 
     for (auto p : getAutomatableParameters())
         p->updateFromAttachedValue();
-
-    updateAtomics();
 }

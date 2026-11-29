@@ -42,7 +42,6 @@ public:
 
     //==============================================================================
     void restorePluginStateFromValueTree(const juce::ValueTree &v) override;
-    void valueTreePropertyChanged(juce::ValueTree &, const juce::Identifier &) override;
 
     enum Mode
     {
@@ -66,9 +65,11 @@ public:
     juce::CachedValue<float> gateValue;
 
 private:
-    void updateAtomics();
+    void refreshAudioParameters();
 
     // Audio Thread Params
+    // Processing-thread snapshot. Read live automation values once per block;
+    // ValueTree/CachedValue updates must never publish DSP parameters.
     struct AudioParams
     {
         std::atomic<float> mode{0.0f};
@@ -86,6 +87,7 @@ private:
 
     std::vector<NoteInfo> heldNotes;
     std::vector<int> sortedNotes;
+    int m_sortedOctave = -1;
 
     int currentStep = 0;
     bool goingUp = true;           // State for Up/Down mode

@@ -480,6 +480,31 @@ if(BUILD_TESTING)
     add_test(NAME EqBandReset
             COMMAND EqBandResetTests)
 
+    juce_add_console_app(PluginAutomationTests
+            PRODUCT_NAME "PluginAutomationTests")
+    juce_generate_juce_header(PluginAutomationTests)
+
+    target_sources(PluginAutomationTests PRIVATE
+            ${CMAKE_CURRENT_SOURCE_DIR}/src/NextFilterPlugin.cpp
+            ${CMAKE_CURRENT_SOURCE_DIR}/src/NextDelayPlugin.cpp
+            ${CMAKE_CURRENT_SOURCE_DIR}/src/NextChorusPlugin.cpp
+            ${CMAKE_CURRENT_SOURCE_DIR}/src/NextPhaserPlugin.cpp
+            ${CMAKE_CURRENT_SOURCE_DIR}/src/NextSaturationPlugin.cpp
+            ${CMAKE_CURRENT_SOURCE_DIR}/src/PeakLimiterPlugin.cpp
+            ${CMAKE_CURRENT_SOURCE_DIR}/src/SimpleSynthPlugin.cpp
+            ${CMAKE_CURRENT_SOURCE_DIR}/src/ArpeggiatorPlugin.cpp
+            ${CMAKE_CURRENT_SOURCE_DIR}/tests/PluginAutomationTests.cpp)
+
+    target_include_directories(PluginAutomationTests PRIVATE include)
+    target_link_libraries(PluginAutomationTests PRIVATE
+            tracktion::tracktion_engine
+            juce::juce_gui_basics
+            juce::juce_dsp)
+    target_compile_definitions(PluginAutomationTests PRIVATE
+            TRACKTION_JUCE7=1 JUCE_MODAL_LOOPS_PERMITTED=1
+            JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
+    add_test(NAME PluginAutomation COMMAND PluginAutomationTests)
+
     juce_add_console_app(PitchShiftDragTests
             PRODUCT_NAME "PitchShiftDragTests")
     juce_generate_juce_header(PitchShiftDragTests)

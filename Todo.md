@@ -1,6 +1,6 @@
 # NextStudio open-work queue
 
-Synced from [GitHub issues](https://github.com/BaraMGB/NextStudio/issues) on 2026-11-29: **16 open issues**. Entries are grouped by milestone; the execution order below defines implementation priority.
+Synced from [GitHub issues](https://github.com/BaraMGB/NextStudio/issues) on 2026-11-29: **15 open issues**. Entries are grouped by milestone; the execution order below defines implementation priority.
 
 GitHub issues are tracker entries for reported work and status only. Solution proposals, review, validation and acceptance take place directly in the active Pi Agent conversation. Refresh issue/milestone state before starting a batch. Follow the [mandatory contribution workflow](docs/development/contributing.md) and [documentation maintenance schema](docs/development/documentation-policy.md).
 
@@ -8,7 +8,7 @@ GitHub issues are tracker entries for reported work and status only. Solution pr
 
 Work in small, separately validated batches. Bugs in existing behavior precede new features; Post v1.0 work remains last. Each application batch requires a concrete proposal and maintainer approval in the active Pi Agent conversation before implementation, followed by tests and a shared artifact for manual acceptance.
 
-1. **Existing MIDI/audio bugs:** #113 (Filter automation), then #114 and #115 (Arpeggiator event timing and velocity, reviewed together).
+1. **Existing MIDI/audio bugs:** #114 and #115 (Arpeggiator event timing and velocity, reviewed together).
 2. **Small application/UI improvements:** #109 (Quit controls), then #106 (plugin-card contrast).
 3. **Editing edge scrolling:** #100 (clip moves), then #97 (selection), reusing shared edge-scroll behavior where appropriate without expanding either issue's scope.
 4. **Reliability and plugin-window input:** #79 (crash diagnostics), then #60 (Space playback with plugin focus); keep platform-specific validation explicit.
@@ -18,7 +18,7 @@ Work in small, separately validated batches. Bugs in existing behavior precede n
 
 ## v0.07 alpha
 
-[Milestone](https://github.com/BaraMGB/NextStudio/milestone/7) — 13 open issues.
+[Milestone](https://github.com/BaraMGB/NextStudio/milestone/7) — 12 open issues.
 
 ### Editing and arrangement
 
@@ -29,7 +29,6 @@ Work in small, separately validated batches. Bugs in existing behavior precede n
 ### Audio and routing
 
 - [ ] [#96 — Effect sends / aux send tracks](https://github.com/BaraMGB/NextStudio/issues/96) — send audio from selected tracks to a shared effect instance without requiring a folder.
-- [ ] [#113 — Native Filter automation does not update DSP parameters](https://github.com/BaraMGB/NextStudio/issues/113) — ensure automated parameter changes reach the Filter DSP rather than leaving it with stale values.
 - [ ] [#114 — Arpeggiator processes MIDI events out of timestamp order](https://github.com/BaraMGB/NextStudio/issues/114) — process incoming note events and arpeggio steps in timestamp order so notes held only within a processing block are not lost.
 - [ ] [#115 — Arpeggiator does not preserve incoming note velocity](https://github.com/BaraMGB/NextStudio/issues/115) — preserve each held note's velocity in generated arpeggio notes, including octave-transposed notes.
 
@@ -58,6 +57,7 @@ Work in small, separately validated batches. Bugs in existing behavior precede n
 
 ## History
 
+- [#113](https://github.com/BaraMGB/NextStudio/issues/113) (Shared automation-cache correction for eight native plugins) was completed on 2026-11-29 and is no longer part of the open-work queue. Arpeggiator event timing and velocity remain separate (#114/#115).
 - [#110](https://github.com/BaraMGB/NextStudio/issues/110) (Computer-keyboard startup routing) was completed on 2026-11-29 and is no longer part of the open-work queue.
 - [#112](https://github.com/BaraMGB/NextStudio/issues/112) (Silent MP3 Wave clips despite working sample preview) was closed on GitHub on 2026-11-23.
 - [#59](https://github.com/BaraMGB/NextStudio/issues/59) (Plugin editor windows always on top) was closed on GitHub on 2026-11-08 and is no longer part of the open-work queue.

@@ -32,13 +32,11 @@ NextFilterPlugin::NextFilterPlugin(te::PluginCreationInfo info)
         for (auto &filter : channelFilters)
             filter.setType(juce::dsp::StateVariableTPTFilterType::lowpass);
 
-    state.addListener(this);
-    updateAtomics();
+    refreshAudioParameters();
 }
 
 NextFilterPlugin::~NextFilterPlugin()
 {
-    state.removeListener(this);
     notifyListenersOfDeletion();
 
     m_freqParam->detachFromCurrentValue();
@@ -86,12 +84,12 @@ int NextFilterPlugin::textToSlope(const juce::String &text)
 
 int NextFilterPlugin::slopeToStageCount(int slope) { return juce::jlimit(1, maxStages, slope + 1); }
 
-void NextFilterPlugin::updateAtomics()
+void NextFilterPlugin::refreshAudioParameters()
 {
-    m_audioParams.frequency.store(juce::jlimit(minFrequency, maxFrequency, m_freqValue.get()), std::memory_order_relaxed);
-    m_audioParams.resonance.store(juce::jlimit(minResonance, maxResonance, m_resValue.get()), std::memory_order_relaxed);
-    m_audioParams.mode.store(juce::jlimit(0, 1, (int)std::round(m_modeValue.get())), std::memory_order_relaxed);
-    m_audioParams.slope.store(juce::jlimit(0, 3, (int)std::round(m_slopeValue.get())), std::memory_order_relaxed);
+    m_audioParams.frequency.store(juce::jlimit(minFrequency, maxFrequency, m_freqParam->getCurrentValue()), std::memory_order_relaxed);
+    m_audioParams.resonance.store(juce::jlimit(minResonance, maxResonance, m_resParam->getCurrentValue()), std::memory_order_relaxed);
+    m_audioParams.mode.store(juce::jlimit(0, 1, (int)std::round(m_modeParam->getCurrentValue())), std::memory_order_relaxed);
+    m_audioParams.slope.store(juce::jlimit(0, 3, (int)std::round(m_slopeParam->getCurrentValue())), std::memory_order_relaxed);
 }
 
 void NextFilterPlugin::initialise(const te::PluginInitialisationInfo &info)
@@ -120,6 +118,7 @@ void NextFilterPlugin::deinitialise()
 
 void NextFilterPlugin::reset()
 {
+    refreshAudioParameters();
     for (auto &channelFilters : m_filters)
         for (auto &filter : channelFilters)
             filter.reset();
@@ -131,14 +130,9 @@ void NextFilterPlugin::reset()
 
 void NextFilterPlugin::midiPanic() { reset(); }
 
-void NextFilterPlugin::valueTreePropertyChanged(juce::ValueTree &v, const juce::Identifier &)
-{
-    if (v == state)
-        updateAtomics();
-}
-
 void NextFilterPlugin::applyToBuffer(const te::PluginRenderContext &fc)
 {
+    refreshAudioParameters();
     if (fc.destBuffer == nullptr || fc.bufferNumSamples <= 0 || !isEnabled())
         return;
 
@@ -233,6 +227,4 @@ void NextFilterPlugin::restorePluginStateFromValueTree(const juce::ValueTree &v)
 
     for (auto p : getAutomatableParameters())
         p->updateFromAttachedValue();
-
-    updateAtomics();
 }

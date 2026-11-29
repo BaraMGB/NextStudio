@@ -21,3 +21,7 @@
 ## Graph
 
 Live filter frequency response curve showing the current mode, cutoff, resonance, and slope.
+
+## Automation
+
+All four controls follow automation during playback and rendering, independently of editor refresh. Frequency and resonance retain their 30 ms smoothing; mode and slope follow the current processing block's values.

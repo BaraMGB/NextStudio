@@ -72,3 +72,7 @@ A lightweight subtractive synthesizer with two oscillators, a filter, and dual A
 | Parameter | Range | Description |
 |-----------|-------|-------------|
 | Level | −100 to 0 dB | Final output level |
+
+## Automation
+
+The synth's parameters follow automation during playback and rendering with the same voice/note rules as manual control changes, independently of editor refresh. Existing level/cutoff smoothing and note-triggered behavior are preserved; automation does not force every parameter change to retrigger held notes.

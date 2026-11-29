@@ -57,7 +57,6 @@ public:
     void midiPanic() override;
     void restorePluginStateFromValueTree(const juce::ValueTree &) override;
 
-    void valueTreePropertyChanged(juce::ValueTree &, const juce::Identifier &) override;
 
     te::LevelMeasurer *getInputLevelMeasurer() { return &m_inputMeasurer; }
     te::LevelMeasurer *getOutputLevelMeasurer() { return &m_outputMeasurer; }
@@ -70,6 +69,8 @@ private:
         fadeIn
     };
 
+    // Processing-thread snapshot. Read live automation values once per block;
+    // ValueTree/CachedValue updates must never publish DSP parameters.
     struct AudioParams
     {
         std::atomic<float> inputDb{0.0f};
@@ -95,7 +96,7 @@ private:
     static constexpr float minBias = -1.0f;
     static constexpr float maxBias = 1.0f;
 
-    void updateAtomics();
+    void refreshAudioParameters();
     static juce::String modeToText(int modeValue);
     static juce::String qualityToText(int qualityValue);
     static int textToMode(const juce::String &text);
