@@ -137,19 +137,19 @@ void RackPluginListItem::paint(juce::Graphics &g)
 {
     if (m_isSectionHeader)
     {
-        g.fillAll(m_evs.m_applicationState.getBackgroundColour2().withAlpha(0.55f));
-        g.setColour(m_evs.m_applicationState.getTextColour().withAlpha(0.95f));
+        g.fillAll(m_evs.m_applicationState.getBackgroundColour2());
+        g.setColour(m_evs.m_applicationState.getTextColour());
         g.setFont(juce::FontOptions(13.0f, juce::Font::bold));
         auto area = getLocalBounds().reduced(6, 0);
         if (m_headerAddButton.isVisible())
             area.removeFromRight(26);
         g.drawText(m_label, area, juce::Justification::centredLeft, false);
-        g.setColour(m_evs.m_applicationState.getBorderColour().withAlpha(0.5f));
+        g.setColour(m_evs.m_applicationState.getBorderColour());
         g.drawRect(getLocalBounds(), 1);
         return;
     }
 
-    g.fillAll(m_evs.m_applicationState.getBackgroundColour1());
+    g.fillAll(m_evs.m_applicationState.getBackgroundColour2());
 
     if (m_selected)
     {
@@ -162,14 +162,22 @@ void RackPluginListItem::paint(juce::Graphics &g)
     auto textArea = getLocalBounds().reduced(6, 0);
     textArea.removeFromRight(32);
 
-    const auto iconColour = juce::Colours::lightgrey;
+    const auto iconColour = m_evs.m_applicationState.getTextColour();
     drawEyeIcon(g, m_eyeBounds.toFloat(), iconColour, m_plugin != nullptr ? m_plugin->isEnabled() : true);
     if (m_trashIcon != nullptr)
+    {
+        if (m_trashIconColour != iconColour)
+        {
+            m_trashIcon->replaceColour(m_trashIconColour, iconColour);
+            m_trashIconColour = iconColour;
+        }
         GUIHelpers::drawDrawableWithin(g, *m_trashIcon, m_trashBounds.toFloat());
+    }
 
+    g.setColour(m_evs.m_applicationState.getTextColour());
     g.drawText(m_label, textArea, juce::Justification::centredLeft, true);
 
-    g.setColour(juce::Colours::grey.withAlpha(0.3f));
+    g.setColour(m_evs.m_applicationState.getBorderColour());
     g.drawRect(getLocalBounds(), 1);
 
     if (m_dragOver)
@@ -206,7 +214,7 @@ void RackPluginListItem::mouseUp(const juce::MouseEvent &e)
     if (e.mods.isPopupMenu())
     {
         juce::PopupMenu menu;
-        const auto iconColour = juce::Colours::lightgrey;
+        const auto iconColour = m_evs.m_applicationState.getTextColour();
         const bool pluginEnabled = m_plugin != nullptr ? m_plugin->isEnabled() : true;
 
         menu.addItem(1, "Delete Plugin", true, false, createTrashMenuIcon(iconColour));

@@ -17,6 +17,10 @@ Dedicated editors bind existing Tracktion/native parameters and reusable `Automa
 | EQ graph/reset | `App/src/EqPluginComponent.cpp`, `App/include/EqBandReset.h`, `App/tests/EqBandResetTests.cpp` |
 | Reverb chamber | `App/src/ReverbPluginComponent.cpp` |
 
+## Editor surfaces
+
+The [Track Chain surface contract](plugin-chain-view.md#surface-rendering) assigns Main to each card/editor ground and Secondary to existing framed groups inside it. Dedicated native editors, generic parameter editors and instrument/modifier editors use the same roles without changing their rectangles or controls. Graph plots keep their functional rendering; only their enclosing group surface changes. Transparent editor roots (such as Volume/Pan and EQ) inherit Main from the card. Preset panels remain Secondary. This is paint-only: DSP, parameters, gestures, listener/timer lifetime and preset formats are unchanged.
+
 ## Dense control layouts
 
 Compressor and Next Delay request rack width factor 3 and put their graphs beside controls so title/value labels do not consume the knob's remaining height. Compressor has two three-knob rows and a full-width sidechain source/trigger footer. Next Delay has a weighted Mode/Sync/Division choice row above two knob rows; Mode receives more width. Its graph header displays only `DELAY SPACE`, leaving values in the controls. Legacy Tracktion Delay keeps its compact editor.

@@ -48,6 +48,23 @@ The Track Presets and Modifiers panels are collapsed by default. Each keeps a na
 | `App/include/PluginMenu.h`, `App/src/PluginMenu.cpp` | shared plug-in tree construction, favorites/custom-collection projection and deterministic menu ordering |
 | `App/include/PluginCollections.h`, `App/src/PluginCollections.cpp` | persistent plug-in identity, favorites and custom-collection metadata |
 
+## Surface rendering
+
+The existing theme colours have explicit semantic roles, not automatic alternation for every GUI child:
+
+| Surface | Theme colour |
+|---|---|
+| Track Chain container, gaps and canvas outside sections | `BackgroundColour1` |
+| Track Presets, Modifiers, modifier-detail frame, plug-in list and MIDI Plugins/Instrument/Audio Effects sections | `BackgroundColour2` |
+| Individual plug-in card and its editor ground; modifier editor ground | `BackgroundColour1` |
+| Framed groups inside editors, including graphs' surrounding panels, synthesizer sections and embedded preset panels | `BackgroundColour2` |
+
+These permanent surfaces are opaque. Unselected list rows share their panel surface. Rounded corners expose the enclosing surface deliberately, not an additional translucent layer. The shared `PresetManagerComponent` uses Secondary both for track presets and inside instrument cards. Concrete plug-in editors must not repaint their Main ground as Secondary; their existing internal group fills use Secondary. No group is invented around controls that do not already have one. Functional plots, pads, buttons, knobs and highlights retain their own colour roles.
+
+Panel/card/section outlines and list separators use `BorderColour` directly, without alpha attenuation or substitute colours derived from text. The theme, not an automatic contrast rule or a parent's compositing colour, owns the surface and border colours. Track colours still identify headers/rails; selection, hover and drag feedback remain separate interaction overlays. Internal editor graphs/controls and whole-item bypass grayscale retain their own rendering contracts. There are no new theme properties, preset migration or global header-drawing changes.
+
+List text explicitly selects the current theme ink after drawing icons. Cached trash and panel-arrow drawables are recoloured only when their required colour changes, without reparsing SVGs on each repaint. Modifier placeholder ink is refreshed from the current theme before painting its child label. These are presentation-only changes; layout, hit regions, project state and undo ownership are unchanged.
+
 ## State ownership
 
 ### Application settings
@@ -154,7 +171,7 @@ Callbacks that may outlive a component use `juce::Component::SafePointer` before
 
 `PluginBypassPresentationTests` exercises the production presentation/filter with RGB/ARGB alpha/source preservation, full parent/child/grandchild rendering, default/initial bypass, undo/redo restoration, teardown, unchanged state/control enablement/hits and badge bounds/contrast. It is role-independent, not complete native testing of every editor. Effect-specific layout/pitch/reset coverage belongs in [built-in effect editors](built-in-effect-editors.md).
 
-Full rack rendering, drag/drop and Tracktion insertion still need integration/visual tests. Original screenshots and observed large-rack responsiveness are [historical evidence](../archive/changes/complete-bypass-presentation.md), not a formal repaint benchmark or expanded platform/audio certification.
+`tools/native-plugin-chain-appearance-regression.py` exercises actual rack insertion, opaque surfaces, theme ink, boundaries, panel/card collapse, scrolling, bypass/undo/redo and parameter/model preservation through the debug shell and native pointer/keyboard input. The [test procedure](../development/testing.md#track-chain-appearance) defines the sampled regions and untested scope. Full rack rendering, arbitrary drag/drop combinations and Tracktion insertion still need additional integration/visual tests. Original screenshots and observed large-rack responsiveness are [historical evidence](../archive/changes/complete-bypass-presentation.md), not a formal repaint benchmark or expanded platform/audio certification.
 
 ## Related documents
 

@@ -96,7 +96,7 @@ void PresetManagerComponent::paint(juce::Graphics &g)
 {
     auto &appState = m_pluginInterface.getApplicationViewState();
     auto borderColour = appState.getBorderColour();
-    auto backgroundColour = appState.getBackgroundColour1();
+    auto backgroundColour = appState.getBackgroundColour2();
 
     GUIHelpers::drawHeaderBox(g, getLocalBounds().reduced(2).toFloat(), m_headerColour, borderColour, backgroundColour, 20.0f, GUIHelpers::HeaderPosition::top, m_title);
 }

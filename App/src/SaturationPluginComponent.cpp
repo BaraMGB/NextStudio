@@ -35,7 +35,7 @@ public:
         auto panel = bounds.reduced(panelPadding);
         const auto trackColour = m_owner.getTrackColour();
         auto &appState = m_owner.m_editViewState.m_applicationState;
-        GUIHelpers::drawHeaderBox(g, panel, trackColour, appState.getBorderColour(), appState.getBackgroundColour1(), headerHeight, GUIHelpers::HeaderPosition::top);
+        GUIHelpers::drawHeaderBox(g, panel, trackColour, appState.getBorderColour(), appState.getBackgroundColour2(), headerHeight, GUIHelpers::HeaderPosition::top);
 
         auto header = panel.removeFromTop(headerHeight).toNearestInt();
         g.setColour(trackColour.contrasting(0.9f));
@@ -155,7 +155,7 @@ SaturationPluginComponent::~SaturationPluginComponent() { m_plugin->state.remove
 
 void SaturationPluginComponent::paint(juce::Graphics &g)
 {
-    g.setColour(m_editViewState.m_applicationState.getBackgroundColour2());
+    g.setColour(m_editViewState.m_applicationState.getBackgroundColour1());
     g.fillAll();
 }
 

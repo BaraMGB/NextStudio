@@ -153,7 +153,7 @@ void SimpleSynthOscSection::paint(juce::Graphics &g)
     auto area = getLocalBounds().reduced(5).toFloat();
     auto *ownerTrack = m_plugin.getOwnerTrack();
     auto trackColour = ownerTrack != nullptr ? ownerTrack->getColour() : juce::Colours::grey;
-    GUIHelpers::drawHeaderBox(g, area, trackColour, m_appState.getBorderColour(), m_appState.getBackgroundColour1());
+    GUIHelpers::drawHeaderBox(g, area, trackColour, m_appState.getBorderColour(), m_appState.getBackgroundColour2());
 
     // Label Colour
     auto labelingCol = trackColour.getBrightness() > 0.8f ? juce::Colour(0xff000000) : juce::Colour(0xffffffff);
@@ -268,7 +268,7 @@ void SimpleSynthVoiceSection::paint(juce::Graphics &g)
     auto area = getLocalBounds().reduced(5).toFloat();
     auto *ownerTrack = m_plugin.getOwnerTrack();
     auto trackColour = ownerTrack != nullptr ? ownerTrack->getColour() : juce::Colours::grey;
-    GUIHelpers::drawHeaderBox(g, area, trackColour, m_appState.getBorderColour(), m_appState.getBackgroundColour1());
+    GUIHelpers::drawHeaderBox(g, area, trackColour, m_appState.getBorderColour(), m_appState.getBackgroundColour2());
 
     auto labelingCol = trackColour.getBrightness() > 0.8f ? juce::Colour(0xff000000) : juce::Colour(0xffffffff);
     m_nameLabel.setColour(juce::Label::ColourIds::textColourId, labelingCol);
@@ -334,7 +334,7 @@ void SimpleSynthFilterSection::paint(juce::Graphics &g)
     auto area = getLocalBounds().reduced(5).toFloat();
     auto *ownerTrack = m_plugin.getOwnerTrack();
     auto trackColour = ownerTrack != nullptr ? ownerTrack->getColour() : juce::Colours::grey;
-    GUIHelpers::drawHeaderBox(g, area, trackColour, m_appState.getBorderColour(), m_appState.getBackgroundColour1());
+    GUIHelpers::drawHeaderBox(g, area, trackColour, m_appState.getBorderColour(), m_appState.getBackgroundColour2());
 
     auto labelingCol = trackColour.getBrightness() > 0.8f ? juce::Colour(0xff000000) : juce::Colour(0xffffffff);
     m_nameLabel.setColour(juce::Label::ColourIds::textColourId, labelingCol);
@@ -405,7 +405,7 @@ void SimpleSynthEnvSection::paint(juce::Graphics &g)
     auto area = getLocalBounds().reduced(5).toFloat();
     auto *ownerTrack = m_plugin.getOwnerTrack();
     auto trackColour = ownerTrack != nullptr ? ownerTrack->getColour() : juce::Colours::grey;
-    GUIHelpers::drawHeaderBox(g, area, trackColour, m_appState.getBorderColour(), m_appState.getBackgroundColour1());
+    GUIHelpers::drawHeaderBox(g, area, trackColour, m_appState.getBorderColour(), m_appState.getBackgroundColour2());
 
     auto labelingCol = trackColour.getBrightness() > 0.8f ? juce::Colour(0xff000000) : juce::Colour(0xffffffff);
     m_nameLabel.setColour(juce::Label::ColourIds::textColourId, labelingCol);
@@ -480,7 +480,7 @@ SimpleSynthPluginComponent::~SimpleSynthPluginComponent()
 
 void SimpleSynthPluginComponent::paint(juce::Graphics &g)
 {
-    g.setColour(m_editViewState.m_applicationState.getBackgroundColour2());
+    g.setColour(m_editViewState.m_applicationState.getBackgroundColour1());
     g.fillAll();
 }
 

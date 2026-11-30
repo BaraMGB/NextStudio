@@ -452,6 +452,22 @@ Current coverage includes:
 
 Temporary test files are created in a unique child of JUCE's temporary directory and removed by RAII cleanup. Typed pending-operation, Save/Discard/Cancel, failed-write continuation cleanup and deferred-execution guards belong to `ProjectWorkflowTests`, not the removed project-request adapter. Neither suite instantiates the complete sidebar/editor replacement path.
 
+## Track Chain appearance
+
+Use a private 1600×1000 X11 display with the native cursor fixture prerequisites above, plus Python Pillow:
+
+```bash
+xvfb-run -a -s '-screen 0 1600x1000x24' \
+  python3 tools/native-plugin-chain-appearance-regression.py \
+  --output /path/to/new/plugin-chain-evidence
+```
+
+The fixture creates an isolated debug-shell project with a MIDI note and inserts Delay and Volume/Pan through real browser drags. It switches Dark → Light → a sandbox-only red/yellow-green diagnostic theme with a separate blue border → Dark, sampling the real application's opaque container, all three rack sections, card/list/preset surfaces and rendered list text/icons. Section, card and list-row borders must match `BorderColour`; straight one-pixel paths allow half-pixel coverage and raster rounding. No component-specific brightness or contrast threshold substitutes for the theme. Expanded panels exercise horizontal scrolling; real eye clicks, undo/redo and header double-clicks exercise bypass and card collapse. State dumps check that clips, notes, plugin IDs, enabled states, parameters and automation remain unchanged after each restored workflow. It then inserts Simple Synth to check Main editor ground plus Secondary oscillator/preset groups, and adds/selects LFO, Step and Random modifiers to capture their editor grounds and existing group surfaces in Dark and Light. A native editor sweep inserts each built-in browser effect, SoundFont Player and Sampler on separate MIDI tracks, checks the concrete editor ground in Dark/Light and compares plugin/clip/note data across the theme switch. It does not infer every graph/control's correctness from that ground sample. Finally a real 2000-pixel-wide two-Filter scene exposes both cards with expanded panels; Dark, Light and diagnostic samples assert Main container → Secondary section → Main plugin → Secondary inner group and the theme border, with unretouched screenshots.
+
+`--binary` selects an existing build, `--display` an already private display and `--delay` event settling. The output directory must not exist. Evidence includes the binary hash, assertion results, state dumps and screenshots; visually inspect the images as well as the pixel assertions. An uncorrected binary fails the opaque-ground, section/preset/list-surface, theme-border and Light list-text checks. The section and theme-border assertions also reject the intermediate rendering that left sections on the container background and derived borders from text. Editor-ground/group assertions reject the intermediate all-Secondary card rendering. Colours are read from the built-in theme files rather than duplicating the production paint implementation.
+
+This is a fixed 100%-scale Linux/X11 fixture, not a whole-image baseline, accessibility certification, repaint benchmark or audio test. It does not certify every control/graph state, external plug-in parameter editors or native plugin windows, modulation-assignment editing, preset save/load, arbitrary custom themes, native Wayland, fractional scaling or other platforms. No normal user settings/projects are modified. The [component reference](../components/plugin-chain-view.md#surface-rendering) owns the local colour-role contract.
+
 ## Header Quit controls
 
 `HeaderPresentationTests` exercises the production Header layout across widths/heights, including the rightmost Quit slot, separation from Undo/Redo, non-overlapping bounds and the unchanged centered position display. `ProjectWorkflowTests` covers typed Quit intents, Save-As continuation, cancellation, discard and failed-save cleanup, but does not itself instantiate the Header or command manager.

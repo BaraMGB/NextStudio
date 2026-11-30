@@ -51,7 +51,7 @@ DrumSamplerView::DrumSamplerView(EditViewState &evs, te::SamplerPlugin &sampler)
 
 DrumSamplerView::~DrumSamplerView() { NS_LOG_DEBUG(plugins, "DrumSamplerView destroyed"); }
 
-void DrumSamplerView::paint(juce::Graphics &g) { g.fillAll(m_editViewState.m_applicationState.getBackgroundColour1().darker()); }
+void DrumSamplerView::paint(juce::Graphics &g) { g.fillAll(m_editViewState.m_applicationState.getBackgroundColour1()); }
 
 void DrumSamplerView::resized()
 {

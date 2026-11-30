@@ -45,7 +45,7 @@ public:
         const auto trackColour = m_owner.getTrackColour();
         auto &appState = m_owner.m_editViewState.m_applicationState;
         auto panel = bounds.reduced(4.0f);
-        GUIHelpers::drawHeaderBox(g, panel, trackColour, appState.getBorderColour(), appState.getBackgroundColour1(), 22.0f, GUIHelpers::HeaderPosition::top);
+        GUIHelpers::drawHeaderBox(g, panel, trackColour, appState.getBorderColour(), appState.getBackgroundColour2(), 22.0f, GUIHelpers::HeaderPosition::top);
 
         auto header = panel.removeFromTop(22.0f);
 
@@ -258,7 +258,7 @@ DelayPluginComponent::~DelayPluginComponent() { m_plugin->state.removeListener(t
 
 void DelayPluginComponent::paint(juce::Graphics &g)
 {
-    g.setColour(m_editViewState.m_applicationState.getBackgroundColour2());
+    g.setColour(m_editViewState.m_applicationState.getBackgroundColour1());
     g.fillAll();
 }
 

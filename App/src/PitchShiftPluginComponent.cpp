@@ -91,7 +91,7 @@ public:
         auto &appState = m_owner.m_editViewState.m_applicationState;
         const auto colour = m_owner.getTrackColour();
         constexpr float headerHeight = 22.0f;
-        GUIHelpers::drawHeaderBox(g, panel, colour, appState.getBorderColour(), appState.getBackgroundColour1(), headerHeight, GUIHelpers::HeaderPosition::top);
+        GUIHelpers::drawHeaderBox(g, panel, colour, appState.getBorderColour(), appState.getBackgroundColour2(), headerHeight, GUIHelpers::HeaderPosition::top);
 
         const auto header = panel.removeFromTop(headerHeight);
         g.setColour(colour.contrasting(0.85f));
@@ -222,7 +222,7 @@ PitchShiftPluginComponent::PitchShiftPluginComponent(EditViewState &evs, te::Plu
 
 PitchShiftPluginComponent::~PitchShiftPluginComponent() = default;
 
-void PitchShiftPluginComponent::paint(juce::Graphics &g) { g.fillAll(m_editViewState.m_applicationState.getBackgroundColour2()); }
+void PitchShiftPluginComponent::paint(juce::Graphics &g) { g.fillAll(m_editViewState.m_applicationState.getBackgroundColour1()); }
 
 void PitchShiftPluginComponent::resized()
 {

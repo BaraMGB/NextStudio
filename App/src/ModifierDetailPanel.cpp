@@ -21,7 +21,6 @@ ModifierDetailPanel::ModifierDetailPanel(EditViewState &evs)
 {
     m_placeholderLabel.setText("No Modifier Selected", juce::dontSendNotification);
     m_placeholderLabel.setJustificationType(juce::Justification::centred);
-    m_placeholderLabel.setColour(juce::Label::textColourId, evs.m_applicationState.getTextColour().withAlpha(0.5f));
     addAndMakeVisible(m_placeholderLabel);
 }
 
@@ -54,6 +53,7 @@ void ModifierDetailPanel::setModifier(te::Modifier::Ptr m)
 
 void ModifierDetailPanel::paint(juce::Graphics &g)
 {
+    m_placeholderLabel.setColour(juce::Label::textColourId, m_evs.m_applicationState.getTextColour());
     auto headerColour = m_evs.m_applicationState.getPrimeColour();
     if (auto track = m_currentModifier != nullptr ? te::getTrackContainingModifier(m_evs.m_edit, m_currentModifier) : nullptr)
         headerColour = track->getColour();

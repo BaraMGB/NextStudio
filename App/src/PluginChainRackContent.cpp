@@ -28,17 +28,20 @@ PluginChainView::RackContentComponent::RackContentComponent(PluginChainView &own
 
 void PluginChainView::RackContentComponent::paint(juce::Graphics &g)
 {
-    g.fillAll(m_owner.m_evs.m_applicationState.getBackgroundColour2().withAlpha(0.3f));
+    // The canvas is a ground surface, not a translucent layer over its parent.
+    g.fillAll(m_owner.m_evs.m_applicationState.getBackgroundColour1());
 
     g.setFont(juce::FontOptions(13.0f));
     for (const auto &section : m_sections)
     {
-        g.setColour(m_owner.m_evs.m_applicationState.getBorderColour().withAlpha(0.45f));
+        g.setColour(m_owner.m_evs.m_applicationState.getBackgroundColour2());
+        g.fillRoundedRectangle(section.bounds.toFloat(), 5.0f);
+        g.setColour(m_owner.m_evs.m_applicationState.getBorderColour());
         g.drawRoundedRectangle(section.bounds.toFloat(), 5.0f, 1.0f);
 
         auto sectionBounds = section.bounds;
         auto titleArea = sectionBounds.removeFromTop(18);
-        g.setColour(m_owner.m_evs.m_applicationState.getTextColour().withAlpha(0.9f));
+        g.setColour(m_owner.m_evs.m_applicationState.getTextColour());
         g.drawText(section.title, titleArea.reduced(6, 0), juce::Justification::centredLeft, false);
     }
 }

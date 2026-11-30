@@ -59,9 +59,9 @@ SoundFontPluginComponent::~SoundFontPluginComponent()
 
 void SoundFontPluginComponent::paint(juce::Graphics &g)
 {
-    g.fillAll(m_editViewState.m_applicationState.getBackgroundColour2());
+    g.fillAll(m_editViewState.m_applicationState.getBackgroundColour1());
 
-    GUIHelpers::drawHeaderBox(g, getLocalBounds().reduced(panelInset).toFloat(), getTrackColour(), m_editViewState.m_applicationState.getBorderColour(), m_editViewState.m_applicationState.getBackgroundColour1(), (float)headerHeight, GUIHelpers::HeaderPosition::top, soundFontTitle);
+    GUIHelpers::drawHeaderBox(g, getLocalBounds().reduced(panelInset).toFloat(), getTrackColour(), m_editViewState.m_applicationState.getBorderColour(), m_editViewState.m_applicationState.getBackgroundColour2(), (float)headerHeight, GUIHelpers::HeaderPosition::top, soundFontTitle);
 }
 
 void SoundFontPluginComponent::resized()

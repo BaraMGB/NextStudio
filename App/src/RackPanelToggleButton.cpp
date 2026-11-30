@@ -66,6 +66,15 @@ void RackPanelToggleButton::paintButton(juce::Graphics &g, bool isMouseOverButto
         g.fillRoundedRectangle(bounds.reduced(2.0f), 4.0f);
     }
 
+    const auto iconColour = m_headerColour.getBrightness() > 0.8f ? juce::Colours::black : juce::Colours::white;
+    if (m_iconColour != iconColour)
+    {
+        for (auto *icon : {m_collapsedIcon.get(), m_expandedIcon.get()})
+            if (icon != nullptr)
+                icon->replaceColour(m_iconColour, iconColour);
+        m_iconColour = iconColour;
+    }
+
     const auto iconBounds = m_collapsed ? juce::Rectangle<float>(3.0f, 3.0f, 18.0f, 18.0f) : bounds;
     if (auto *icon = m_collapsed ? m_collapsedIcon.get() : m_expandedIcon.get())
         GUIHelpers::drawDrawableWithin(g, *icon, iconBounds);

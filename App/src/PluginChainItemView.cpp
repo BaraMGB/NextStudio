@@ -226,7 +226,7 @@ void PluginChainItemView::paint(juce::Graphics &g)
 
     auto title = m_plugin ? m_plugin->getName() : (m_modifier ? m_modifier->getName() : juce::String(""));
 
-    GUIHelpers::drawHeaderBox(g, area.toFloat(), trackCol, m_evs.m_applicationState.getBorderColour(), m_evs.m_applicationState.getBackgroundColour2(), (float)m_headerWidth, GUIHelpers::HeaderPosition::left, bypassed ? juce::String() : title);
+    GUIHelpers::drawHeaderBox(g, area.toFloat(), trackCol, m_evs.m_applicationState.getBorderColour(), m_evs.m_applicationState.getBackgroundColour1(), (float)m_headerWidth, GUIHelpers::HeaderPosition::left, bypassed ? juce::String() : title);
     if (bypassed)
         PluginBypassPresentation::paintHeader(g, area.withWidth(m_headerWidth), title, labelingCol);
 

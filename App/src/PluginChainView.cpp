@@ -155,7 +155,7 @@ void PluginChainView::paint(juce::Graphics &g)
     g.setColour(m_evs.m_applicationState.getBackgroundColour1());
     g.fillRoundedRectangle(outerArea, cornerSize);
 
-    g.setColour(m_evs.m_applicationState.getBorderColour().withAlpha(0.9f));
+    g.setColour(m_evs.m_applicationState.getBorderColour());
     g.drawRoundedRectangle(outerArea, cornerSize, 1.2f);
 
     if (m_isOver)
@@ -183,13 +183,13 @@ void PluginChainView::paint(juce::Graphics &g)
         if (m_channelStrip != nullptr)
         {
             auto sepX = (float)m_channelStrip->getX() - 1.0f;
-            g.setColour(m_evs.m_applicationState.getBorderColour().withAlpha(0.8f));
+            g.setColour(m_evs.m_applicationState.getBorderColour());
             g.drawLine(sepX, (float)area.getY(), sepX, (float)area.getBottom(), 1.4f);
         }
     };
 
     auto viewportBounds = m_pluginCanvas.getBounds().toFloat();
-    g.setColour(m_evs.m_applicationState.getBorderColour().withAlpha(0.55f));
+    g.setColour(m_evs.m_applicationState.getBorderColour());
     g.drawRoundedRectangle(viewportBounds.expanded(1.0f, 1.0f), 6.0f, 1.0f);
 }
 

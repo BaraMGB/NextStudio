@@ -79,7 +79,7 @@ SoundEditorPanel::~SoundEditorPanel()
 
 void SoundEditorPanel::paint(juce::Graphics &g)
 {
-    g.fillAll(m_appViewState.getBackgroundColour2());
+    g.fillAll(m_appViewState.getBackgroundColour1());
     auto bounds = getLocalBounds();
     bounds.reduce(2, 2);
     g.setColour(m_appViewState.getBorderColour());
@@ -114,11 +114,11 @@ void SoundEditorPanel::paint(juce::Graphics &g)
 
         g.drawText(juce::String(m_audioFile->getLength(), 2) + " s", headerArea.withTrimmedRight(10), juce::Justification::centredRight);
     }
-    // Draw waveform background
-    g.setColour(m_appViewState.getBackgroundColour1());
+    // Draw waveform group surface
+    g.setColour(m_appViewState.getBackgroundColour2());
     g.fillRect(waveformArea);
 
-    g.setColour(m_appViewState.getBackgroundColour1());
+    g.setColour(m_appViewState.getBackgroundColour2());
     GUIHelpers::drawRoundedRectWithSide(g, controlsArea.toFloat(), 10.0f, true, true, true, true);
 }
 

@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Track Chain contrast (#106)** — Track Chain now uses opaque alternating main/secondary surfaces: main container, secondary side/rack panels, main plugin cards/editor grounds, then secondary groups and preset panels inside editors. Frames and list separators use the theme's border colour directly; list text and icons follow the current theme, including Light. Layout, preset formats and processing are unchanged.
 - **Arpeggiator timing and velocity (#114, #115)** — Incoming notes, rhythmic steps and gate endings now run in timestamp order, avoiding lost short notes and premature notes within processing blocks. Generated notes retain each source note's velocity, including octave transpositions; stopped-transport audition starts at the actual key press and stopping releases the active note.
 - **Native plugin automation (#113)** — Filter, Delay, Chorus, Phaser, Saturation, Peak Limiter, Simple Synth and Arpeggiator now process current automation values without waiting for asynchronous UI/state updates. Existing smoothing and parameter formats are preserved; Arpeggiator octave automation also updates patterns while notes remain held.
 - **Computer-keyboard startup routing (#110)** — Opening or recovering a project now explicitly reconciles MIDI focus after the initial track selection, so the computer keyboard does not depend on a subsequent track switch to reach the selected instrument. Manual MIDI assignments and the Exclusive MIDI Focus policy are preserved.

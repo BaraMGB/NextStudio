@@ -34,7 +34,7 @@ void SpectrumAnalyzerPluginComponent::paint(juce::Graphics &g)
 {
     auto area = getLocalBounds().reduced(displayOuterInset);
     auto trackColour = getTrackColour();
-    GUIHelpers::drawHeaderBox(g, area.toFloat(), trackColour, m_editViewState.m_applicationState.getBorderColour(), m_editViewState.m_applicationState.getBackgroundColour1(), displayHeaderHeight, GUIHelpers::HeaderPosition::top, "SPECTRUM");
+    GUIHelpers::drawHeaderBox(g, area.toFloat(), trackColour, m_editViewState.m_applicationState.getBorderColour(), m_editViewState.m_applicationState.getBackgroundColour2(), displayHeaderHeight, GUIHelpers::HeaderPosition::top, "SPECTRUM");
 
     area.removeFromTop((int)displayHeaderHeight);
 

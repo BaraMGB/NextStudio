@@ -129,11 +129,11 @@ PeakLimiterPluginComponent::~PeakLimiterPluginComponent() { stopTimer(); }
 
 void PeakLimiterPluginComponent::paint(juce::Graphics &g)
 {
-    g.fillAll(m_editViewState.m_applicationState.getBackgroundColour2());
+    g.fillAll(m_editViewState.m_applicationState.getBackgroundColour1());
 
     auto bounds = getLocalBounds().toFloat().reduced(8.0f);
     auto header = bounds.removeFromTop(30.0f);
-    GUIHelpers::drawHeaderBox(g, header, getTrackColour(), m_editViewState.m_applicationState.getBorderColour(), m_editViewState.m_applicationState.getBackgroundColour1(), 18.0f, GUIHelpers::HeaderPosition::top, "PEAK LIMITER");
+    GUIHelpers::drawHeaderBox(g, header, getTrackColour(), m_editViewState.m_applicationState.getBorderColour(), m_editViewState.m_applicationState.getBackgroundColour2(), 18.0f, GUIHelpers::HeaderPosition::top, "PEAK LIMITER");
 }
 
 void PeakLimiterPluginComponent::resized()

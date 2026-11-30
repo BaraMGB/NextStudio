@@ -199,12 +199,13 @@ DrumPadGridComponent::~DrumPadGridComponent()
 
 void DrumPadGridComponent::paint(juce::Graphics &g)
 {
-    g.fillAll(m_appViewState.getBackgroundColour2());
+    g.fillAll(m_appViewState.getBackgroundColour1());
     auto bounds = getLocalBounds();
     bounds.reduce(2, 2);
+    g.setColour(m_appViewState.getBorderColour());
     g.fillRoundedRectangle(bounds.toFloat(), 10);
     bounds.reduce(1, 1);
-    g.setColour(m_appViewState.getBackgroundColour1());
+    g.setColour(m_appViewState.getBackgroundColour2());
     g.fillRoundedRectangle(bounds.toFloat(), 10);
 }
 

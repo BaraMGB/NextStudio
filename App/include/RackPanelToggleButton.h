@@ -28,6 +28,7 @@ private:
     juce::String m_title;
     ApplicationViewState &m_appState;
     juce::Colour m_headerColour;
+    juce::Colour m_iconColour{juce::Colours::black};
     std::unique_ptr<juce::Drawable> m_collapsedIcon;
     std::unique_ptr<juce::Drawable> m_expandedIcon;
     bool m_collapsed = false;

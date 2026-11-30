@@ -233,7 +233,7 @@ void ModifierViewComponent::removeConnection(int rowIndex)
 
 void ModifierViewComponent::paint(juce::Graphics &g)
 {
-    g.setColour(m_editViewState.m_applicationState.getBackgroundColour2());
+    g.setColour(m_editViewState.m_applicationState.getBackgroundColour1());
     g.fillAll();
 }
 
@@ -281,7 +281,7 @@ void LFOModifierComponent::paint(juce::Graphics &g)
 {
     ModifierViewComponent::paint(g);
     auto borderCol = m_editViewState.m_applicationState.getBorderColour();
-    auto background2 = m_editViewState.m_applicationState.getBackgroundColour1();
+    auto background2 = m_editViewState.m_applicationState.getBackgroundColour2();
 
     auto area = getLocalBounds();
     auto comboRect = area.removeFromLeft(area.getWidth() / 2);
@@ -421,7 +421,7 @@ void StepModifierComponent::paint(juce::Graphics &g)
 {
     ModifierViewComponent::paint(g);
     auto borderCol = m_editViewState.m_applicationState.getBorderColour();
-    auto background2 = m_editViewState.m_applicationState.getBackgroundColour1();
+    auto background2 = m_editViewState.m_applicationState.getBackgroundColour2();
 
     auto area = getLocalBounds();
     auto topPart = area.removeFromTop(area.getHeight() / 2);

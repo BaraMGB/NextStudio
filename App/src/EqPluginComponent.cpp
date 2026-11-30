@@ -90,7 +90,7 @@ void EqResponseGraphComponent::paint(juce::Graphics &g)
         if (auto *ownerTrack = m_plugin->getOwnerTrack())
             curveColour = ownerTrack->getColour();
 
-    GUIHelpers::drawHeaderBox(g, frameArea, curveColour, m_appState.getBorderColour(), m_appState.getBackgroundColour1(), displayHeaderHeight, GUIHelpers::HeaderPosition::top, "EQ CURVE");
+    GUIHelpers::drawHeaderBox(g, frameArea, curveColour, m_appState.getBorderColour(), m_appState.getBackgroundColour2(), displayHeaderHeight, GUIHelpers::HeaderPosition::top, "EQ CURVE");
 
     frameArea.removeFromTop(displayHeaderHeight);
 

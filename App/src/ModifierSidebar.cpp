@@ -72,7 +72,7 @@ ModifierSidebar::ItemComponent::~ItemComponent() {}
 
 void ModifierSidebar::ItemComponent::paint(juce::Graphics &g)
 {
-    g.fillAll(owner.m_evs.m_applicationState.getBackgroundColour1());
+    g.fillAll(owner.m_evs.m_applicationState.getBackgroundColour2());
 
     if (m_isSelected)
     {
@@ -104,7 +104,7 @@ void ModifierSidebar::ItemComponent::paint(juce::Graphics &g)
 
     g.drawText(name, nameArea, juce::Justification::centredLeft, true);
 
-    g.setColour(owner.m_evs.m_applicationState.getTextColour().withAlpha(0.65f));
+    g.setColour(owner.m_evs.m_applicationState.getTextColour());
     g.setFont(11.0f);
     auto connectionTextArea = textArea.withTrimmedLeft(8).withTrimmedRight(2);
 
@@ -114,7 +114,7 @@ void ModifierSidebar::ItemComponent::paint(juce::Graphics &g)
     }
     else
     {
-        auto iconColour = owner.m_evs.m_applicationState.getTextColour().withAlpha(0.7f);
+        auto iconColour = owner.m_evs.m_applicationState.getTextColour();
 
         for (auto &row : m_connectionRows)
         {
@@ -129,7 +129,7 @@ void ModifierSidebar::ItemComponent::paint(juce::Graphics &g)
         }
     }
 
-    g.setColour(juce::Colours::grey.withAlpha(0.3f));
+    g.setColour(owner.m_evs.m_applicationState.getBorderColour());
     g.drawRect(getLocalBounds(), 1);
 }
 

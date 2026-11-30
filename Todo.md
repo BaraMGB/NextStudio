@@ -1,6 +1,6 @@
 # NextStudio open-work queue
 
-Synced from [GitHub issues](https://github.com/BaraMGB/NextStudio/issues) on 2026-11-29: **12 open issues**. Entries are grouped by milestone; the execution order below defines implementation priority.
+Synced from [GitHub issues](https://github.com/BaraMGB/NextStudio/issues) on 2026-11-30: **11 open issues**. Entries are grouped by milestone; the execution order below defines implementation priority.
 
 GitHub issues are tracker entries for reported work and status only. Solution proposals, review, validation and acceptance take place directly in the active Pi Agent conversation. Refresh issue/milestone state before starting a batch. Follow the [mandatory contribution workflow](docs/development/contributing.md) and [documentation maintenance schema](docs/development/documentation-policy.md).
 
@@ -8,16 +8,15 @@ GitHub issues are tracker entries for reported work and status only. Solution pr
 
 Work in small, separately validated batches. Bugs in existing behavior precede new features; Post v1.0 work remains last. Each application batch requires a concrete proposal and maintainer approval in the active Pi Agent conversation before implementation, followed by tests and a shared artifact for manual acceptance.
 
-1. **Small application/UI improvements:** #106 (plugin-card contrast).
-2. **Editing edge scrolling:** #100 (clip moves), then #97 (selection), reusing shared edge-scroll behavior where appropriate without expanding either issue's scope.
-3. **Reliability and plugin-window input:** #79 (crash diagnostics), then #60 (Space playback with plugin focus); keep platform-specific validation explicit.
-4. **Plugin and import workflows:** #107 (instrument creation/replacement), then #108 (external audio-file drops).
-5. **Larger track features:** #101 (track duplication), then #96 (effect sends/aux tracks).
-6. **Post v1.0:** #105 (SFZ player), #21 (detachable Piano Roll), then #111 (global modulation/macros); reassess dependencies before starting this milestone.
+1. **Editing edge scrolling:** #100 (clip moves), then #97 (selection), reusing shared edge-scroll behavior where appropriate without expanding either issue's scope.
+2. **Reliability and plugin-window input:** #79 (crash diagnostics), then #60 (Space playback with plugin focus); keep platform-specific validation explicit.
+3. **Plugin and import workflows:** #107 (instrument creation/replacement), then #108 (external audio-file drops).
+4. **Larger track features:** #101 (track duplication), then #96 (effect sends/aux tracks).
+5. **Post v1.0:** #105 (SFZ player), #21 (detachable Piano Roll), then #111 (global modulation/macros); reassess dependencies before starting this milestone.
 
 ## v0.07 alpha
 
-[Milestone](https://github.com/BaraMGB/NextStudio/milestone/7) — 9 open issues.
+[Milestone](https://github.com/BaraMGB/NextStudio/milestone/7) — 8 open issues.
 
 ### Editing and arrangement
 
@@ -34,10 +33,6 @@ Work in small, separately validated batches. Bugs in existing behavior precede n
 - [ ] [#107 — Instrument browser double-click and drag-and-drop hot-swap](https://github.com/BaraMGB/NextStudio/issues/107) — create a new instrument track on double-click; replace an existing instrument only through explicit drag-and-drop with a warning.
 - [ ] [#108 — Drag audio files from the system file browser into NextStudio](https://github.com/BaraMGB/NextStudio/issues/108) — support external audio-file drops in the Song Editor and on DrumSampler pads using the existing internal drop rules.
 
-### UI and application controls
-
-- [ ] [#106 — Plugin cards in the bottom panel have insufficient contrast](https://github.com/BaraMGB/NextStudio/issues/106) — make individual plugin cards clearly distinguishable from the panel background.
-
 ### Platform, reliability and plugin windows
 
 - [ ] [#60 — Space bar playback regardless of focused plugin window](https://github.com/BaraMGB/NextStudio/issues/60) — preserve text/plugin-specific key input; test supported native windows.
@@ -53,6 +48,7 @@ Work in small, separately validated batches. Bugs in existing behavior precede n
 
 ## History
 
+- [#106](https://github.com/BaraMGB/NextStudio/issues/106) (Track Chain/plugin-card contrast) was completed and accepted on 2026-11-30 and is no longer part of the open-work queue.
 - [#109](https://github.com/BaraMGB/NextStudio/issues/109) (In-app Quit button and Ctrl/Cmd+Q shortcut) was completed and accepted on 2026-11-29 and is no longer part of the open-work queue.
 - [#114](https://github.com/BaraMGB/NextStudio/issues/114) / [#115](https://github.com/BaraMGB/NextStudio/issues/115) (Arpeggiator event timing and source velocity) were completed and accepted on 2026-11-29 and are no longer part of the open-work queue. The independent host automation-sub-block MIDI merge limitation remains documented in [Testing](docs/development/testing.md#arpeggiator-event-timing-and-velocity).
 - [#113](https://github.com/BaraMGB/NextStudio/issues/113) (Shared automation-cache correction for eight native plugins) was completed on 2026-11-29 and is no longer part of the open-work queue.

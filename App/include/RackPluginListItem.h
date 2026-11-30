@@ -57,6 +57,7 @@ private:
     juce::Rectangle<int> m_eyeBounds;
     juce::Rectangle<int> m_trashBounds;
     std::unique_ptr<juce::Drawable> m_trashIcon;
+    juce::Colour m_trashIconColour{juce::Colours::lightgrey};
     bool m_selected{false};
     bool m_dragOver{false};
     bool m_dropAfter{false};

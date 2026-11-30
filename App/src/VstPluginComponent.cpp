@@ -58,7 +58,7 @@ VstPluginComponent::~VstPluginComponent()
 
 void VstPluginComponent::paint(juce::Graphics &g)
 {
-    g.setColour(m_editViewState.m_applicationState.getBackgroundColour2());
+    g.setColour(m_editViewState.m_applicationState.getBackgroundColour1());
     g.fillAll();
     if (m_lastChangedParameterComponent)
     {

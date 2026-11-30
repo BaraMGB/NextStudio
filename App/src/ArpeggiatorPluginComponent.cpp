@@ -50,8 +50,8 @@ void ArpeggiatorPluginComponent::paint(juce::Graphics &g)
     auto area = getLocalBounds().reduced(5);
     auto cornerSize = 10.0f;
 
-    // Background
-    g.setColour(m_editViewState.m_applicationState.getBackgroundColour1());
+    // Group surface inside the main-background plugin card.
+    g.setColour(m_editViewState.m_applicationState.getBackgroundColour2());
     GUIHelpers::drawRoundedRectWithSide(g, area.toFloat(), cornerSize, true, true, true, true);
 
     // Header Background (matching track color)

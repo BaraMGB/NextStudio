@@ -51,7 +51,7 @@ void CompressorTransferGraphComponent::paint(juce::Graphics &g)
         return;
 
     auto panel = bounds.reduced(4.0f);
-    GUIHelpers::drawHeaderBox(g, panel, m_headerColour, m_appState.getBorderColour(), m_appState.getBackgroundColour1(), 20.0f, GUIHelpers::HeaderPosition::top, "TRANSFER");
+    GUIHelpers::drawHeaderBox(g, panel, m_headerColour, m_appState.getBorderColour(), m_appState.getBackgroundColour2(), 20.0f, GUIHelpers::HeaderPosition::top, "TRANSFER");
 
     constexpr float leftMargin = 58.0f;
     constexpr float rightMargin = 10.0f;
@@ -195,7 +195,7 @@ CompressorPluginComponent::~CompressorPluginComponent()
 
 void CompressorPluginComponent::paint(juce::Graphics &g)
 {
-    g.setColour(m_editViewState.m_applicationState.getBackgroundColour2());
+    g.setColour(m_editViewState.m_applicationState.getBackgroundColour1());
     g.fillAll();
 }
 

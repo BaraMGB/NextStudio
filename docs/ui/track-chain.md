@@ -24,6 +24,10 @@ Track Presets and Modifiers are collapsed by default so the plug-in canvas recei
 - Collapsing Modifiers also hides an open modifier detail panel. The selected modifier is retained and its detail returns when the panel is expanded.
 - Both states are application-wide preferences and are restored in the next NextStudio session.
 
+### Appearance
+
+The Track Chain uses alternating surface roles: **main background** for the surrounding container and gaps, **secondary background** for side panels and the MIDI Plugins/Instrument/Audio Effects sections, **main background** for each plugin card/editor, then **secondary background** for existing groups inside that editor. Embedded preset panels also use the secondary background. This is a visual hierarchy, not automatic recolouring of every child control. Outlines and list separators use the theme's border colour without an independent replacement colour. These permanent surfaces are opaque; they do not acquire extra tints from the background behind them. Headers and collapsed rails retain the track colour, and selection remains highlighted. Text and list icons follow the current theme, including when switching between Dark and Light. Embedded graphs and controls retain their individual styling.
+
 ## Modifier Stack
 
 Modifiers allow parameters to be controlled automatically. They are displayed in a stack on the left.
