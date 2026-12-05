@@ -4,6 +4,6 @@
 
 namespace NextStudio::Debug::SessionEnvironment
 {
-juce::File createDebugSessionTempDirectory();
+juce::File createMcpSessionTempDirectory();
 juce::File getDebugArtifactsDirectory(const juce::File &sessionTempDirectory);
 } // namespace NextStudio::Debug::SessionEnvironment

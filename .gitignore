@@ -22,6 +22,7 @@ build_win_pkg/
 reinstall_flatpak.sh
 build_and_copy_shared.sh
 AGENTS.md
-/Feedback_debug_shell.md
 /artifacts/native-cursor-*/
+/Feedback_debug_shell.md
+/node_modules/
 **/__pycache__/

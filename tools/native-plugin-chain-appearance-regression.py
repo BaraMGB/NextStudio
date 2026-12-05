@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check real PluginChain surfaces/text on a private 1600x1000 Linux/X11 display.
 
-Uses the existing debug-shell/native-cursor fixture, plus Pillow. Only the fresh
+Uses the existing MCP/native-cursor fixture, plus Pillow. Only the fresh
 sandbox is modified. Pixel assertions cover opaque surfaces, not whole-image
 baselines or accessibility certification. Screenshots retain the visual states.
 """
@@ -101,7 +101,7 @@ def run(args, result):
             raise RuntimeError("Fixture insertion failed; expected Delay, visible Volume/Pan and channel-strip tail")
         before = model("before")
         work = Path(initial["ui"]["workDir"])
-        if "debug-shell" not in work.parts:
+        if "mcp" not in work.parts:
             raise RuntimeError("Refusing non-sandbox theme destination")
         diagnostic = ET.parse(ROOT / "App/resources/Themes/Dark.nxttheme")
         diagnostic.getroot().set("BackgroundColour1", "ffff0000")

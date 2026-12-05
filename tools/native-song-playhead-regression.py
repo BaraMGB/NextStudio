@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Verify Song Editor canvas editing never seeks transport, including double-clicks.
 
-Uses the private 1600x1000, 100%-scale X11/debug-shell fixture from
+Uses the private 1600x1000, 100%-scale X11/MCP fixture from
 native-cursor-regression.py. Run only on an isolated display, not a user session.
 """
 import argparse
@@ -29,7 +29,7 @@ def run(args):
             checks.append({"name": name, "passed": condition, **details})
             (args.output / "results.json").write_text(json.dumps({
                 "binary": str(args.binary), "binarySha256": binary_hash,
-                "fixture": "Linux/X11 1600x1000, isolated debug shell, 100% scale",
+                "fixture": "Linux/X11 1600x1000, isolated MCP session, 100% scale",
                 "checks": checks,
                 "untested": "active playback/audio clock, physical/fractional displays, Windows/macOS",
             }, indent=2) + "\n")

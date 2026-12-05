@@ -1,12 +1,14 @@
 # NextStudio open-work queue
 
-Synced from [GitHub issues](https://github.com/BaraMGB/NextStudio/issues) on 2026-11-30: **11 open issues**. Entries are grouped by milestone; the execution order below defines implementation priority.
+Synced from [GitHub issues](https://github.com/BaraMGB/NextStudio/issues) on 2026-12-05: **12 open issues**. Entries are grouped by milestone; the execution order below defines implementation priority.
 
 GitHub issues are tracker entries for reported work and status only. Solution proposals, review, validation and acceptance take place directly in the active Pi Agent conversation. Refresh issue/milestone state before starting a batch. Follow the [mandatory contribution workflow](docs/development/contributing.md) and [documentation maintenance schema](docs/development/documentation-policy.md).
 
 ## Execution order
 
 Work in small, separately validated batches. Bugs in existing behavior precede new features; Post v1.0 work remains last. Each application batch requires a concrete proposal and maintainer approval in the active Pi Agent conversation before implementation, followed by tests and a shared artifact for manual acceptance.
+
+Active infrastructure batch: [native MCP server migration](docs/plans/native-mcp-server.md), approved in the active Pi Agent conversation. It replaces the private agent debug-shell protocol without changing the product-feature priority below. Review corrections cover isolated Tracktion preferences, bounded asynchronous output and disconnect cleanup, shared envelope validation, accurate annotations, discoverable parameter bounds, explicit client-process ownership and model-based regressions. Maintainer acceptance remains pending.
 
 1. **Editing edge scrolling:** #100 (clip moves), then #97 (selection), reusing shared edge-scroll behavior where appropriate without expanding either issue's scope.
 2. **Reliability and plugin-window input:** #79 (crash diagnostics), then #60 (Space playback with plugin focus); keep platform-specific validation explicit.
@@ -37,6 +39,10 @@ Work in small, separately validated batches. Bugs in existing behavior precede n
 
 - [ ] [#60 — Space bar playback regardless of focused plugin window](https://github.com/BaraMGB/NextStudio/issues/60) — preserve text/plugin-specific key input; test supported native windows.
 - [ ] [#79 — Capture crash backtraces/minidumps and offer reporting on next startup](https://github.com/BaraMGB/NextStudio/issues/79) — crash diagnostics, offline symbolization, archived release symbols and next-start report UI; async-signal-safe handlers and no automatic uploads.
+
+## Unassigned
+
+- [ ] [#116 — Automatically time-stretch audio clips to project tempo](https://github.com/BaraMGB/NextStudio/issues/116) — optional tempo matching; milestone and implementation priority not yet assigned.
 
 ## Post v1.0
 

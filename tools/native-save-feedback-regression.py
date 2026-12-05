@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """#87: real Save/Save As dispatch and transient header pixels in private X11.
 
-Uses the cursor fixture's isolated debug-shell sandbox; additionally needs Pillow.
+Uses the cursor fixture's isolated MCP sandbox; additionally needs Pillow.
 Fixed default-layout crops are native evidence, not a second feedback state model.
 """
 import argparse
@@ -59,7 +59,7 @@ def run(args, output):
         s.x("key", "ctrl+l")
         check("shortcut-does-not-dismiss-feedback", capture("after-shortcut") == first_saved_info)
         project = Path(saved["file"])
-        if "debug-shell" not in project.parts:
+        if "mcp" not in project.parts:
             raise RuntimeError("Refusing to modify a non-sandbox project")
         check("persistent-file-written", project.is_file() and project.suffix == ".tracktionedit")
         time.sleep(3.2)

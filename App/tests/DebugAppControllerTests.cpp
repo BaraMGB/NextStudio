@@ -1,5 +1,4 @@
 #include "DebugAppController.h"
-#include "DebugProtocol.h"
 
 #include <iostream>
 
@@ -71,10 +70,23 @@ public:
     bool quitRequested = false;
 };
 
-NextStudio::Debug::Result execute(FakeHost &host, const juce::String &line)
+NextStudio::Debug::Command command(NextStudio::Debug::CommandType type, juce::var arguments = {})
+{
+    return {type, arguments};
+}
+
+juce::var arguments(std::initializer_list<std::pair<const char *, juce::var>> values)
+{
+    auto *object = new juce::DynamicObject();
+    for (const auto &[name, value] : values)
+        object->setProperty(name, value);
+    return object;
+}
+
+NextStudio::Debug::Result execute(FakeHost &host, const NextStudio::Debug::Command &value)
 {
     NextStudio::Debug::DebugAppController controller(host);
-    return controller.execute(NextStudio::Debug::parseCommandLine(line));
+    return controller.execute(value);
 }
 
 void testValidationAndErrors()
@@ -82,15 +94,15 @@ void testValidationAndErrors()
     const TempDirectory temp;
     FakeHost host(temp.file);
 
-    REQUIRE(execute(host, "{not-json}").code == "invalid-request");
-    REQUIRE(execute(host, "ping trailing").code == "invalid-argument");
-    REQUIRE(execute(host, "screenshot 12px").code == "invalid-argument");
-    REQUIRE(execute(host, "screenshot 0").code == "invalid-argument");
-    REQUIRE(execute(host, "screenshot 8193").code == "invalid-argument");
-    REQUIRE(execute(host, R"({"command":"ensure-track","arguments":{"type":"other","name":"x"}})").code == "invalid-argument");
-    REQUIRE(execute(host, R"({"command":"select-track","arguments":{"trackId":"missing"}})").code == "not-ready");
-    REQUIRE(execute(host, "transport-state").code == "not-ready");
-    REQUIRE(execute(host, "play").code == "not-ready");
+    using enum NextStudio::Debug::CommandType;
+
+    REQUIRE(execute(host, command(screenshot, arguments({{"maxWidth", "12px"}}))).code == "invalid-argument");
+    REQUIRE(execute(host, command(screenshot, arguments({{"maxWidth", 0}}))).code == "invalid-argument");
+    REQUIRE(execute(host, command(screenshot, arguments({{"maxWidth", 8193}}))).code == "invalid-argument");
+    REQUIRE(execute(host, command(ensureTrack, arguments({{"type", "other"}, {"name", "x"}}))).code == "invalid-argument");
+    REQUIRE(execute(host, command(selectTrack, arguments({{"trackId", "missing"}}))).code == "not-ready");
+    REQUIRE(execute(host, command(transportState)).code == "not-ready");
+    REQUIRE(execute(host, command(play)).code == "not-ready");
 }
 
 void testArtifactSuccessAndFailure()
@@ -98,20 +110,20 @@ void testArtifactSuccessAndFailure()
     const TempDirectory temp;
     FakeHost host(temp.file);
 
-    REQUIRE(execute(host, "screenshot").code == "io-error");
+    REQUIRE(execute(host, command(NextStudio::Debug::CommandType::screenshot)).code == "io-error");
     const auto screenshot = temp.file.getChildFile("screenshot.png");
     screenshot.replaceWithText("non-empty test artifact");
     host.screenshotResult = screenshot;
-    const auto screenshotResult = execute(host, "screenshot 800");
+    const auto screenshotResult = execute(host, command(NextStudio::Debug::CommandType::screenshot, arguments({{"maxWidth", 800}})));
     REQUIRE(screenshotResult.ok);
     REQUIRE(host.lastSnapshotWidth == 800);
-    REQUIRE(screenshotResult.fields["path"] == screenshot.getFullPathName());
+    REQUIRE(screenshotResult.fields["path"].toString() == screenshot.getFullPathName());
 
-    REQUIRE(execute(host, "state-dump").code == "io-error");
+    REQUIRE(execute(host, command(NextStudio::Debug::CommandType::stateDump)).code == "io-error");
     const auto dump = temp.file.getChildFile("state.json");
     dump.replaceWithText("{}");
     host.stateDumpResult = dump;
-    REQUIRE(execute(host, "state-dump").ok);
+    REQUIRE(execute(host, command(NextStudio::Debug::CommandType::stateDump)).ok);
 }
 
 void testWorkflowCommandGuard()
@@ -119,7 +131,7 @@ void testWorkflowCommandGuard()
     const TempDirectory temp;
     FakeHost host(temp.file);
     host.projectSaveAsResult = true;
-    REQUIRE(execute(host, "project-save-as").ok);
+    REQUIRE(execute(host, command(NextStudio::Debug::CommandType::projectSaveAs)).ok);
     REQUIRE(host.projectSaveAsRequested);
 
     host.projectSaveAsRequested = false;
@@ -127,12 +139,12 @@ void testWorkflowCommandGuard()
     host.playResult = true;
     host.stopResult = true;
 
-    REQUIRE(execute(host, "play").code == "busy");
-    REQUIRE(execute(host, "project-save-as").code == "busy");
-    REQUIRE(execute(host, R"({"command":"ensure-track","arguments":{"type":"audio","name":"Blocked"}})").code == "busy");
+    REQUIRE(execute(host, command(NextStudio::Debug::CommandType::play)).code == "busy");
+    REQUIRE(execute(host, command(NextStudio::Debug::CommandType::projectSaveAs)).code == "busy");
+    REQUIRE(execute(host, command(NextStudio::Debug::CommandType::ensureTrack, arguments({{"type", "audio"}, {"name", "Blocked"}}))).code == "busy");
     REQUIRE(!host.projectSaveAsRequested);
-    REQUIRE(execute(host, "stop").ok);
-    REQUIRE(execute(host, "system-state").fields["projectWorkflowActive"] == "true");
+    REQUIRE(execute(host, command(NextStudio::Debug::CommandType::stop)).ok);
+    REQUIRE(execute(host, command(NextStudio::Debug::CommandType::systemState)).fields["projectWorkflowActive"].equalsWithSameType(juce::var(true)));
 }
 
 void testQuitAndJsonResponse()
@@ -140,12 +152,10 @@ void testQuitAndJsonResponse()
     const TempDirectory temp;
     FakeHost host(temp.file);
     host.projectWorkflowActive = true;
-    const auto result = execute(host, "quit");
+    const auto result = execute(host, command(NextStudio::Debug::CommandType::quit));
     REQUIRE(result.ok);
     REQUIRE(host.quitRequested);
-    const auto response = juce::JSON::parse(result.toResponseLine());
-    REQUIRE(response.getProperty("status", {}).toString() == "ok");
-    REQUIRE(response.getProperty("fields", {}).getProperty("quitting", {}).toString() == "true");
+    REQUIRE(result.fields["quitting"].equalsWithSameType(juce::var(true)));
 }
 } // namespace
 

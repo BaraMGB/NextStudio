@@ -6,7 +6,6 @@ namespace NextStudio::Debug
 {
 enum class CommandType
 {
-    help,
     ping,
     systemState,
     transportState,
@@ -27,10 +26,6 @@ enum class CommandType
 struct Command
 {
     CommandType type{CommandType::unknown};
-    juce::String rawLine;
-    juce::String argument;
     juce::var arguments;
-    juce::String parseError;
-    bool jsonRequest{false};
 };
 } // namespace NextStudio::Debug

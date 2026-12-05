@@ -14,11 +14,10 @@ public:
     Result execute(const Command &command);
 
 private:
-    Result handleHelp() const;
     Result handlePing() const;
     Result handleSystemState() const;
     Result handleTransportState() const;
-    Result handleStateDump(const Command &command) const;
+    Result handleStateDump() const;
     Result handlePlay() const;
     Result handleStop() const;
     Result handleScreenshot(const Command &command) const;

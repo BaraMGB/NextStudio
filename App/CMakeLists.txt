@@ -111,27 +111,6 @@ if(BUILD_TESTING)
     add_test(NAME MainInteractionState
             COMMAND MainInteractionStateTests)
 
-    juce_add_console_app(DebugProtocolTests
-            PRODUCT_NAME "DebugProtocolTests")
-    juce_generate_juce_header(DebugProtocolTests)
-
-    target_sources(DebugProtocolTests PRIVATE
-            ${CMAKE_CURRENT_SOURCE_DIR}/src/DebugProtocol.cpp
-            ${CMAKE_CURRENT_SOURCE_DIR}/tests/DebugProtocolTests.cpp)
-
-    target_include_directories(DebugProtocolTests PRIVATE
-            ${CMAKE_CURRENT_SOURCE_DIR}/include)
-
-    target_link_libraries(DebugProtocolTests PRIVATE
-            juce::juce_core)
-
-    target_compile_definitions(DebugProtocolTests PRIVATE
-            JUCE_WEB_BROWSER=0
-            JUCE_USE_CURL=0)
-
-    add_test(NAME DebugProtocol
-            COMMAND DebugProtocolTests)
-
     juce_add_console_app(DebugSnapshotWriterTests
             PRODUCT_NAME "DebugSnapshotWriterTests")
     juce_generate_juce_header(DebugSnapshotWriterTests)
@@ -202,7 +181,6 @@ if(BUILD_TESTING)
 
     target_sources(DebugAppControllerTests PRIVATE
             ${CMAKE_CURRENT_SOURCE_DIR}/src/DebugAppController.cpp
-            ${CMAKE_CURRENT_SOURCE_DIR}/src/DebugProtocol.cpp
             ${CMAKE_CURRENT_SOURCE_DIR}/src/Logging.cpp
             ${CMAKE_CURRENT_SOURCE_DIR}/tests/DebugAppControllerTests.cpp)
 
@@ -222,6 +200,33 @@ if(BUILD_TESTING)
 
     add_test(NAME DebugAppController
             COMMAND DebugAppControllerTests)
+
+    juce_add_console_app(McpServerTests
+            PRODUCT_NAME "McpServerTests")
+    juce_generate_juce_header(McpServerTests)
+
+    target_sources(McpServerTests PRIVATE
+            ${CMAKE_CURRENT_SOURCE_DIR}/src/DebugAppController.cpp
+            ${CMAKE_CURRENT_SOURCE_DIR}/src/Logging.cpp
+            ${CMAKE_CURRENT_SOURCE_DIR}/src/McpServer.cpp
+            ${CMAKE_CURRENT_SOURCE_DIR}/tests/McpServerTests.cpp)
+
+    target_include_directories(McpServerTests PRIVATE
+            ${CMAKE_CURRENT_SOURCE_DIR}/include)
+
+    target_link_libraries(McpServerTests PRIVATE
+            tracktion::tracktion_engine
+            tracktion::tracktion_core
+            juce::juce_gui_basics)
+
+    target_compile_definitions(McpServerTests PRIVATE
+            TRACKTION_JUCE7=1
+            JUCE_MODAL_LOOPS_PERMITTED=1
+            JUCE_WEB_BROWSER=0
+            JUCE_USE_CURL=0)
+
+    add_test(NAME McpServer
+            COMMAND McpServerTests)
 
     juce_add_console_app(ProjectLifecycleTests
             PRODUCT_NAME "ProjectLifecycleTests")

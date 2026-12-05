@@ -2,11 +2,11 @@
 
 namespace NextStudio::Debug::SessionEnvironment
 {
-juce::File createDebugSessionTempDirectory()
+juce::File createMcpSessionTempDirectory()
 {
     auto baseDir = juce::File::getSpecialLocation(juce::File::tempDirectory)
                        .getChildFile(ProjectInfo::projectName)
-                       .getChildFile("debug-shell");
+                       .getChildFile("mcp");
     if (baseDir.createDirectory().failed())
         return {};
 

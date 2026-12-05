@@ -34,7 +34,7 @@ The logger emits one line through `juce::Logger::writeToLog(...)` with this shap
 <local timestamp> [<level>] [<category>] <message> (<source-file>:<line>)
 ```
 
-The active JUCE logger decides the final sink. NextStudio does not install a permanent application-wide file logger; JUCE therefore uses its platform-default diagnostic output unless a diagnostic launcher supplies a custom sink. Logging must never be used as the debug-shell response transport; shell responses remain on stdout and diagnostic output should be routed separately by launchers.
+The active JUCE logger decides the final sink. NextStudio does not install a permanent application-wide file logger; JUCE therefore uses its platform-default diagnostic output unless a diagnostic launcher supplies a custom sink. In MCP mode stdout is reserved for valid protocol messages. The server duplicates the original stdout protocol pipe, redirects ordinary process stdout to stderr, and writes MCP responses only through the reserved pipe. Logging must never be used as protocol transport.
 
 `debug` messages are compiled in but filtered unless the build defines `DEBUG`, `_DEBUG`, or `DEBUG_OR_RELWITHDEBINFO`. The project defines `DEBUG_OR_RELWITHDEBINFO` for Debug and RelWithDebInfo builds. `info`, `warn`, and `error` are emitted in all build types.
 

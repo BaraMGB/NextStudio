@@ -68,6 +68,9 @@ juce::var buildPluginSummary(const te::Plugin &plugin)
         parameterObject->setProperty("name", sanitiseStateString(parameter->getParameterName()));
         parameterObject->setProperty("value", parameter->getCurrentValue());
         parameterObject->setProperty("normalisedValue", parameter->getCurrentNormalisedValue());
+        const auto range = parameter->getValueRange();
+        parameterObject->setProperty("minimum", range.getStart());
+        parameterObject->setProperty("maximum", range.getEnd());
         juce::Array<juce::var> points;
         const auto& curve = parameter->getCurve();
         for (int i = 0; i < curve.getNumPoints(); ++i)

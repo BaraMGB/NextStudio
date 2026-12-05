@@ -2,7 +2,7 @@
 """Exercise real header Quit/Ctrl+Q through the project-aware workflow on X11.
 
 Requires a private 1600x1000 display and the native-cursor fixture dependencies.
-Only isolated debug-shell settings/projects are touched. The disposable Projects
+Only isolated MCP settings/projects are touched. The disposable Projects
 folder is redirected to the new evidence directory so saved XML survives exit.
 """
 import argparse
@@ -40,7 +40,7 @@ def run(args, output, action, decision):
             return json.loads((output / (name + ".json")).read_text())
 
         def locked():
-            return s.shell("system-state")["projectWorkflowActive"] == "true"
+            return s.shell("system-state")["projectWorkflowActive"] is True
 
         def capture(name):
             s.shell("screenshot 1600", name + ".png")
@@ -71,7 +71,7 @@ def run(args, output, action, decision):
         initial = state("initial")
         work = Path(initial["ui"]["workDir"])
         projects = work / "Projects"
-        require("debug-shell" in work.parts and projects.is_dir() and not projects.is_symlink(), "Refusing non-sandbox Projects")
+        require("mcp" in work.parts and projects.is_dir() and not projects.is_symlink(), "Refusing non-sandbox Projects")
         retained = output / "projects"
         retained.mkdir()
         projects.rename(work / "Projects-original")

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Linux/X11 native #90 cursor checks using a fresh debug-shell sandbox.
+"""Linux/X11 native #90 cursor checks using a fresh MCP sandbox.
 
 Requires Python 3.10+, Node.js, xdotool, libX11 and libXfixes, and a private
 1600x1000 X display at 100% scale. Uses the existing application's layout as a
@@ -84,7 +84,7 @@ class Session:
             ready = self.response()
             fields = ready["fields"]
             settings = Path(fields["settingsPath"])
-            if "debug-shell" not in settings.parts:
+            if "mcp" not in settings.parts:
                 raise RuntimeError(f"Refusing non-sandbox settings: {settings}")
             windows = subprocess.check_output(["xdotool", "search", "--onlyvisible", "--pid", str(ready["pid"])], text=True).splitlines()
             if not windows:

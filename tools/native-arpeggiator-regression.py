@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Compare real Arpeggiator playback/export with explicit reference MIDI notes.
 
-Linux/X11 1600x1000, isolated debug-shell project and temporary PipeWire sink.
+Linux/X11 1600x1000, isolated MCP project and temporary PipeWire sink.
 The reference bypasses Arpeggiator; its expected notes are specified by the
 fixture, not obtained from a second copy of the scheduler under test.
 """

@@ -1,0 +1,9 @@
+{
+  "name": "nextstudio-development-tools",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Repository-local development dependencies for NextStudio integration tests",
+  "devDependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2"
+  }
+}

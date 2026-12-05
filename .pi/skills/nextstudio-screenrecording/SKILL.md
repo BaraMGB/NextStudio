@@ -16,12 +16,12 @@ work=$(mktemp -d)/take
 python3 .pi/skills/nextstudio-screenrecording/scripts/record_demo.py "$work"
 ```
 
-The example creates a MIDI track, adds a clip, and opens the piano roll. It starts Xvfb and an isolated debug shell, records the native pointer, and shuts down its own processes. The silent recording is saved to `$work/demo.mp4`. The screenshots and cursor images alongside it are for verification only. The script refuses to overwrite an existing working directory.
+The example creates a MIDI track, adds a clip, and opens the piano roll. It starts Xvfb and an isolated MCP-controlled NextStudio session, records the native pointer, and shuts down its own processes. The silent recording is saved to `$work/demo.mp4`. The screenshots and cursor images alongside it are for verification only. The script refuses to overwrite an existing working directory.
 
 ## Record a different workflow
 
 1. Copy `scripts/record_demo.py` to a temporary directory, adapt `demo(session)`, and run the copy from the repository root. The example assumes a **1600 × 1000 display at 100% scale**. If the layout has changed, inspect a screenshot with `session.shell('screenshot 1600', 'layout.png')` before choosing click coordinates.
-2. Use the debug shell to prepare any setup that is not part of the demonstration. Perform the actions being demonstrated with the mouse or keyboard. Pause over a target before clicking and leave the result visible. If you use a test surface, identify it as such in the delivery message rather than presenting it as part of the regular interface.
+2. Use the MCP session to prepare any setup that is not part of the demonstration. Perform the actions being demonstrated with the mouse or keyboard. Pause over a target before clicking and leave the result visible. If you use a test surface, identify it as such in the delivery message rather than presenting it as part of the regular interface.
 3. Keep `-draw_mouse 1` enabled. For small targets, crop or enlarge the recorded area with the pointer still in view. An X11 **X** in place of the expected arrow is a recording defect; do not cover it with a drawn pointer. Use `session.cursor('name')` to capture the native cursor image and hotspot for comparison.
 4. **Do not add text.** No titles, subtitles, or step labels. The only text in the video should be part of the recorded interface.
 5. **Hold the final view for at least four seconds.** Start counting once the result is fully visible. Keep the pointer and view still, preserve the hold when editing, and check it in the exported MP4.

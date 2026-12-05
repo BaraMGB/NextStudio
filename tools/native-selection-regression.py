@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Selection routing on the private 1600x1000 X11/debug-shell fixture.
+"""Selection routing on the private 1600x1000 X11/MCP fixture.
 
-Reuses the maintained debug-shell bridge/session from native-cursor-regression.py.
+Reuses the maintained MCP bridge/session from native-cursor-regression.py.
 No normal settings/project data are loaded. See docs/development/testing.md.
 """
 import argparse

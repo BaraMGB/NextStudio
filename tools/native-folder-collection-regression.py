@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Folder CollectionClip input regression on a private 1600x1000 X11 display.
 
-Uses an isolated debug-shell session; creates folder hierarchy via real header
+Uses an isolated MCP session; creates folder hierarchy via real header
 controls and drags. Requires the native-cursor-regression.py prerequisites.
 """
 import argparse

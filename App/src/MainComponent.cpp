@@ -32,7 +32,6 @@ along with this program.  If not, see https://www.gnu.org/licenses/.
 #include "ArpeggiatorPlugin.h"
 #include "AudioClipPlayback.h"
 #include "ClipOverwriteCommand.h"
-#include "DebugSessionEnvironment.h"
 #include "InitialContentSetup.h"
 #include "NextChorusPlugin.h"
 #include "NextDelayPlugin.h"
@@ -51,23 +50,47 @@ along with this program.  If not, see https://www.gnu.org/licenses/.
 #include "Utilities.h"
 #include "WineRendererFallback.h"
 
+#include <stdexcept>
+
+namespace
+{
+class SessionPropertyStorage final : public tracktion_engine::PropertyStorage
+{
+public:
+    explicit SessionPropertyStorage(const juce::File &session)
+        : PropertyStorage(ProjectInfo::projectName), folder(session.getChildFile("engine"))
+    {
+        if (!session.isDirectory() || folder.createDirectory().failed() || !folder.hasWriteAccess())
+            throw std::runtime_error("MCP engine preferences directory is unavailable");
+    }
+
+    juce::File getAppPrefsFolder() override { return folder; }
+
+private:
+    // Tracktion also derives its default cache directory from getAppPrefsFolder().
+    const juce::File folder;
+};
+
+std::unique_ptr<tracktion_engine::PropertyStorage> makePropertyStorage(bool isolated, const juce::File &session)
+{
+    if (isolated)
+        return std::make_unique<SessionPropertyStorage>(session);
+    return std::make_unique<tracktion_engine::PropertyStorage>(ProjectInfo::projectName);
+}
+} // namespace
+
 MainComponent::MainComponent(ApplicationViewState &state, NextStudio::WineRendererFallback &, bool debugMode, const juce::File &debugSessionDirectory)
     : m_applicationState(state),
       m_nextLookAndFeel(state),
+      m_engine(makePropertyStorage(debugMode, debugSessionDirectory), std::make_unique<ExtendedUIBehaviour>(), nullptr),
       m_sidebarSplitter(false),
       m_debugMode(debugMode)
 {
     if (m_debugMode)
     {
-        const auto debugTempDir = debugSessionDirectory == juce::File() ? NextStudio::Debug::SessionEnvironment::createDebugSessionTempDirectory() : debugSessionDirectory;
-        if (m_engine.getTemporaryFileManager().setTempDirectory(debugTempDir))
-        {
-            NS_LOG_INFO(app, "debug shell temp directory: " + debugTempDir.getFullPathName());
-        }
-        else
-        {
-            NS_LOG_ERROR(app, "failed to set debug shell temp directory: " + debugTempDir.getFullPathName());
-        }
+        if (!m_engine.getTemporaryFileManager().setTempDirectory(debugSessionDirectory))
+            throw std::runtime_error("MCP session temp directory is unavailable");
+        NS_LOG_INFO(app, "MCP session temp directory: " + debugSessionDirectory.getFullPathName());
     }
 
     const auto configuredWorkDir = juce::File(m_applicationState.m_workDir.get());

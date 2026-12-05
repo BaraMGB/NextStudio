@@ -63,6 +63,8 @@ Some header-only utilities and interfaces have no `.cpp`, and `Main.cpp` has no 
 - `ProjectLifecycle.*`
 - `InitialContentSetup.*`
 - `SetupWizard.*`
+- `McpServer.*` / `McpStdioServer.*` — native stdio MCP lifecycle, tool schemas and message-thread dispatch for isolated agent sessions
+- `DebugAppController.*` / `DebugHost.h` / `MainComponentDebugHost.*` — transport-independent controlled access to the live application
 
 #### Arrangement and tracks
 

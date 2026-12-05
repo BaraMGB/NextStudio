@@ -4,7 +4,7 @@
 Requires the native-cursor fixture dependencies, FFmpeg, Pillow and a running
 PipeWire server. Routes the application to a temporary virtual sink, never to
 speakers. Captures the actual display without a debug screenshot (which would
-itself repaint the UI). All edits belong to an isolated debug-shell session.
+itself repaint the UI). All edits belong to an isolated MCP session.
 """
 import argparse
 from array import array
@@ -85,10 +85,10 @@ def measure_output(s, output, sink, preview=False):
             time.sleep(5)
             transport = s.shell("transport-state")
             if preview:
-                assert transport["playing"] == "false", transport
+                assert transport["playing"] is False, transport
                 s.click(168, 570)
             else:
-                assert transport["playing"] == "true" and float(transport["positionSeconds"]) > 4, transport
+                assert transport["playing"] is True and float(transport["positionSeconds"]) > 4, transport
                 s.shell("stop")
             (output / "pipewire.json").write_text(json.dumps(pipewire_objects(), indent=2) + "\n")
         finally:
@@ -118,7 +118,7 @@ def run_case(args, name, channels, encoding, extension="mp3", broken_proxy=False
     with fixture.Session(args, output) as s:
         s.shell("state-dump", "initial.json")
         work = Path(json.loads((output / "initial.json").read_text())["ui"]["workDir"])
-        if "debug-shell" not in work.parts:
+        if "mcp" not in work.parts:
             raise RuntimeError("Refusing a non-sandbox audio path")
         source = work / f"probe.{extension}"
         subprocess.run([
@@ -191,7 +191,7 @@ def run_case(args, name, channels, encoding, extension="mp3", broken_proxy=False
             s.x("key", "Return")
             s.shell("state-dump", "saved.json")
             project = Path(json.loads((output / "saved.json").read_text())["edit"]["file"])
-            assert "debug-shell" in project.parts and project.suffix == ".tracktionedit", project
+            assert "mcp" in project.parts and project.suffix == ".tracktionedit", project
             tree = ET.parse(project)
             audio_nodes = list(tree.iter("AUDIOCLIP"))
             assert len(audio_nodes) == 1, audio_nodes

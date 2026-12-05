@@ -14,12 +14,12 @@ juce::File getDiagnosticsDirectory()
     return dir;
 }
 
-juce::File getDebugShellSingleInstanceRejectionFile()
+juce::File getMcpSingleInstanceRejectionFile()
 {
-    return getDiagnosticsDirectory().getChildFile("debug-shell-last-rejection.json");
+    return getDiagnosticsDirectory().getChildFile("mcp-last-rejection.json");
 }
 
-bool recordDebugShellSingleInstanceRejection(const juce::String &commandLine, const juce::String &requestId)
+bool recordMcpSingleInstanceRejection(const juce::String &commandLine, const juce::String &requestId)
 {
     auto *object = new juce::DynamicObject();
     object->setProperty("reason", "single-instance-conflict");
@@ -30,14 +30,14 @@ bool recordDebugShellSingleInstanceRejection(const juce::String &commandLine, co
     object->setProperty("timestamp", juce::Time::getCurrentTime().toISO8601(true));
     object->setProperty("unixMs", juce::var(static_cast<juce::int64>(juce::Time::currentTimeMillis())));
 
-    const auto file = getDebugShellSingleInstanceRejectionFile();
+    const auto file = getMcpSingleInstanceRejectionFile();
     if (!file.replaceWithText(juce::JSON::toString(juce::var(object), true)))
     {
-        NS_LOG_ERROR(app, "failed to write debug-shell single-instance rejection marker: " + file.getFullPathName());
+        NS_LOG_ERROR(app, "failed to write MCP single-instance rejection marker: " + file.getFullPathName());
         return false;
     }
 
-    NS_LOG_WARN(app, "debug-shell single-instance rejection marker written: " + file.getFullPathName());
+    NS_LOG_WARN(app, "MCP single-instance rejection marker written: " + file.getFullPathName());
     return true;
 }
 } // namespace NextStudio::Debug::LaunchDiagnostics

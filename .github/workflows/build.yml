@@ -131,26 +131,36 @@ jobs:
       - name: Run C++ tests
         run: ctest --test-dir build -C ${{ env.BUILD_TYPE }} --output-on-failure
 
-      - name: Run debug-shell smoke tests (Linux)
+      - name: Install MCP client test dependency
+        run: npm ci --ignore-scripts
+
+      - name: Run MCP client lifecycle regressions
+        run: node --test tools/tests/mcp-client.test.js
+
+      - name: Run MCP smoke tests (Linux)
         if: runner.os == 'Linux'
         timeout-minutes: 5
         run: |
-          xvfb-run -a env NEXTSTUDIO_DEBUG_BINARY="$PWD/build/App/NextStudio_artefacts/Release/NextStudio" \
+          xvfb-run -a env NEXTSTUDIO_MCP_BINARY="$PWD/build/App/NextStudio_artefacts/Release/NextStudio" \
             NEXTSTUDIO_REQUIRE_AUDIO_CLOCK=0 \
-            node tools/debug-shell-client.js smoke-all
+            node tools/mcp-client.js smoke-all
+          xvfb-run -a python3 tools/tests/mcp-stdio-regression.py \
+            --binary "$PWD/build/App/NextStudio_artefacts/Release/NextStudio"
+          xvfb-run -a python3 tools/tests/mcp-transport-regression.py \
+            --binary "$PWD/build/App/NextStudio_artefacts/Release/NextStudio"
 
-      - name: Run debug-shell stdin smoke test (Windows)
+      - name: Run MCP stdio smoke test (Windows)
         if: runner.os == 'Windows'
         timeout-minutes: 5
         shell: pwsh
         run: |
-          $env:NEXTSTUDIO_DEBUG_BINARY = "$PWD/build/App/NextStudio_artefacts/Release/NextStudio.exe"
-          node tools/debug-shell-client.js smoke-basic
-          node tools/debug-shell-client.js smoke-eof
+          $env:NEXTSTUDIO_MCP_BINARY = "$PWD/build/App/NextStudio_artefacts/Release/NextStudio.exe"
+          node tools/mcp-client.js smoke-basic
+          node tools/mcp-client.js smoke-eof
 
-      - name: Run client protocol regression (macOS)
+      - name: Load MCP client through the official SDK (macOS)
         if: runner.os == 'macOS'
-        run: node tools/debug-shell-client.js smoke-protocol
+        run: node -e "require('./tools/mcp-client.js')"
 
       - name: Package (Linux)
         if: runner.os == 'Linux'

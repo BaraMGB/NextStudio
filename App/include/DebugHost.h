@@ -10,7 +10,7 @@ namespace NextStudio::Debug
 
     The host owns none of the returned pointers. Every method must be invoked on
     the JUCE message thread; returned pointers are valid only for that call's
-    synchronous command execution. Implementations must outlive the controller.
+    synchronous agent-tool execution. Implementations must outlive the controller.
 */
 class DebugHost
 {

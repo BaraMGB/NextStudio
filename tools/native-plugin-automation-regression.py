@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Real NextStudio playback/export automation checks in a private X11 sandbox.
 
-Uses the existing debug-shell client and native UI fixture. Project/automation
+Uses the existing MCP client and native UI fixture. Project/automation
 fixtures are written only into that session's sandbox, then opened through the
 Projects browser. WAV exports use the real Render panel. Device output is
 recorded from a dedicated temporary PipeWire sink, never the user's speakers.
@@ -137,7 +137,7 @@ def seed_project(session, output):
     saved = state(session, output, "seed")
     project = Path(saved["edit"]["file"])
     work = Path(saved["ui"]["workDir"])
-    require("debug-shell" in project.parts and project.is_relative_to(work), "Refusing a non-sandbox project")
+    require("mcp" in project.parts and project.is_relative_to(work), "Refusing a non-sandbox project")
     require(project.suffix == ".tracktionedit" and project.is_file(), "Failed to save fixture project")
     shutil.copyfile(project, output / "seed.tracktionedit")
     return project, work, track_id, ET.parse(project)
@@ -190,8 +190,8 @@ def load_variant(session, output, project, seed, track_id, kind, variant, tree=N
     last_activation = time.monotonic()
     while time.monotonic() < deadline:
         time.sleep(0.25)
-        if session.shell("system-state")["projectWorkflowActive"] == "true":
-            # Only this disposable debug-shell project exists in the session.
+        if session.shell("system-state")["projectWorkflowActive"] is True:
+            # Only this disposable MCP project exists in the session.
             # Never overwrite the newly written variant with the previous one.
             session.shell("screenshot 1600", variant + "-discard-fixture-changes.png")
             session.click(245, 588)  # Discard & Continue
@@ -222,7 +222,7 @@ def load_variant(session, output, project, seed, track_id, kind, variant, tree=N
 
 def export(session, output, work, variant):
     directory = work / "Renders"
-    require(directory.is_dir() and "debug-shell" in directory.parts, "Missing isolated render directory")
+    require(directory.is_dir() and "mcp" in directory.parts, "Missing isolated render directory")
     before = set(directory.glob("*.wav"))
     session.click(44, 435)  # Render
     session.shell("screenshot 1600", variant + "-render-panel.png")

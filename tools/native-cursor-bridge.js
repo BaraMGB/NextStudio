@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 // Private JSON-lines adapter for native-cursor-regression.py. No HTTP port.
 const readline = require('node:readline');
-const { NextStudioDebugShellClient } = require('./debug-shell-client.js');
+const { NextStudioMcpClient } = require('./mcp-client.js');
 
-const client = new NextStudioDebugShellClient({ binaryPath: process.argv[2] });
+const client = new NextStudioMcpClient({ binaryPath: process.argv[2] });
 const input = readline.createInterface({ input: process.stdin });
 const reply = (value) => process.stdout.write(`${JSON.stringify(value)}\n`);
+const compact = ({ status, code, message, fields }) => ({ status, code, ...(message ? { message } : {}), fields });
 let failed = false;
 
 async function run() {
@@ -13,11 +14,11 @@ async function run() {
     await client.start();
     const ready = (await client.waitForSystemReady()).parsed;
     if (ready.status !== 'ok') throw new Error(ready.message);
-    reply({ ...ready, pid: client.process.pid });
+    reply({ ...compact(ready), pid: client.process.pid });
     for await (const line of input) {
       const command = JSON.parse(line);
       const response = await client.command(typeof command === 'string' ? command : JSON.stringify(command));
-      reply(response.parsed);
+      reply(compact(response.parsed));
       if (command === 'quit') break;
     }
   } catch (error) {

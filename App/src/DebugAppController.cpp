@@ -37,10 +37,11 @@ bool readRequiredDouble(const juce::DynamicObject &arguments, const juce::Identi
 bool readRequiredInt(const juce::DynamicObject &arguments, const juce::Identifier &key, int &value)
 {
     const auto raw = arguments.getProperty(key);
-    if (!raw.isInt() && !raw.isInt64())
+    if (!raw.isInt() && !raw.isInt64() && !raw.isDouble())
         return false;
-    const auto candidate = static_cast<juce::int64>(raw);
-    if (candidate < std::numeric_limits<int>::min() || candidate > std::numeric_limits<int>::max())
+    const auto candidate = static_cast<double>(raw);
+    if (!std::isfinite(candidate) || candidate != std::trunc(candidate)
+        || candidate < std::numeric_limits<int>::min() || candidate > std::numeric_limits<int>::max())
         return false;
     value = static_cast<int>(candidate);
     return true;
@@ -76,28 +77,11 @@ DebugAppController::DebugAppController(DebugHost &debugHost)
 
 Result DebugAppController::execute(const Command &command)
 {
-    if (command.parseError.isNotEmpty())
-        return Result::failure("invalid-request", command.parseError);
-
-    const auto acceptsLegacyArgument = command.type == CommandType::screenshot;
-    const auto acceptsJsonArguments = command.type == CommandType::ensureTrack
-                                      || command.type == CommandType::selectTrack
-                                      || command.type == CommandType::ensureMidiClip
-                                      || command.type == CommandType::ensureMidiNote
-                                      || command.type == CommandType::setPluginParameter;
-    if (command.argument.isNotEmpty() && !acceptsLegacyArgument)
-        return Result::failure("invalid-argument", "command does not accept a legacy argument");
-    if (command.jsonRequest && command.arguments.getDynamicObject() != nullptr
-        && command.arguments.getDynamicObject()->getProperties().size() > 0 && !acceptsJsonArguments)
-        return Result::failure("invalid-argument", "command does not accept JSON arguments");
-
     if (m_debugHost.isProjectWorkflowActive() && isBlockedByProjectWorkflow(command.type))
         return Result::failure("busy", "A project workflow is active");
 
     switch (command.type)
     {
-    case CommandType::help:
-        return handleHelp();
     case CommandType::ping:
         return handlePing();
     case CommandType::systemState:
@@ -105,7 +89,7 @@ Result DebugAppController::execute(const Command &command)
     case CommandType::transportState:
         return handleTransportState();
     case CommandType::stateDump:
-        return handleStateDump(command);
+        return handleStateDump();
     case CommandType::play:
         return handlePlay();
     case CommandType::stop:
@@ -130,14 +114,7 @@ Result DebugAppController::execute(const Command &command)
         break;
     }
 
-    return Result::failure("unknown-command", "Unknown command. Try 'help'.");
-}
-
-Result DebugAppController::handleHelp() const
-{
-    auto result = Result::success();
-    result.fields.set("commands", "help ping system-state transport-state state-dump play stop screenshot project-save-as ensure-track select-track ensure-midi-clip ensure-midi-note set-plugin-parameter quit");
-    return result;
+    return Result::failure("unknown-command", "Unknown command.");
 }
 
 Result DebugAppController::handlePing() const
@@ -145,7 +122,7 @@ Result DebugAppController::handlePing() const
     auto result = Result::success();
     result.fields.set("app", ProjectInfo::projectName);
     result.fields.set("version", ProjectInfo::versionString);
-    result.fields.set("mode", "debug-shell");
+    result.fields.set("mode", "mcp");
     return result;
 }
 
@@ -160,23 +137,23 @@ Result DebugAppController::handleSystemState() const
     const auto readyForPlayback = hasEdit && hasEditViewState && hasEditComponent && !projectWorkflowActive;
 
     auto result = Result::success();
-    result.fields.set("debugMode", m_debugHost.isDebugMode() ? "true" : "false");
-    result.fields.set("projectWorkflowActive", projectWorkflowActive ? "true" : "false");
+    result.fields.set("mcpMode", m_debugHost.isDebugMode());
+    result.fields.set("projectWorkflowActive", projectWorkflowActive);
     result.fields.set("settingsPath", m_debugHost.getApplicationState().getSettingsFile().getFullPathName());
     result.fields.set("debugArtifactsPath", m_debugHost.getDebugArtifactsDirectory().getFullPathName());
-    result.fields.set("currentEditAvailable", hasEdit ? "true" : "false");
-    result.fields.set("editViewStateAvailable", hasEditViewState ? "true" : "false");
-    result.fields.set("editComponentAvailable", hasEditComponent ? "true" : "false");
-    result.fields.set("headerComponentAvailable", hasHeader ? "true" : "false");
-    result.fields.set("lowerRangeComponentAvailable", hasLowerRange ? "true" : "false");
-    result.fields.set("readyForPlayback", readyForPlayback ? "true" : "false");
+    result.fields.set("currentEditAvailable", hasEdit);
+    result.fields.set("editViewStateAvailable", hasEditViewState);
+    result.fields.set("editComponentAvailable", hasEditComponent);
+    result.fields.set("headerComponentAvailable", hasHeader);
+    result.fields.set("lowerRangeComponentAvailable", hasLowerRange);
+    result.fields.set("readyForPlayback", readyForPlayback);
 
     if (auto *edit = m_debugHost.getCurrentEdit())
     {
         auto &transport = edit->getTransport();
-        result.fields.set("transportPlaying", transport.isPlaying() ? "true" : "false");
-        result.fields.set("transportRecording", transport.isRecording() ? "true" : "false");
-        result.fields.set("transportPositionSeconds", juce::String(transport.getPosition().inSeconds(), 3));
+        result.fields.set("transportPlaying", transport.isPlaying());
+        result.fields.set("transportRecording", transport.isRecording());
+        result.fields.set("transportPositionSeconds", transport.getPosition().inSeconds());
     }
 
     return result;
@@ -188,21 +165,18 @@ Result DebugAppController::handleTransportState() const
     {
         auto &transport = edit->getTransport();
         auto result = Result::success();
-        result.fields.set("playing", transport.isPlaying() ? "true" : "false");
-        result.fields.set("recording", transport.isRecording() ? "true" : "false");
-        result.fields.set("looping", static_cast<bool>(transport.looping) ? "true" : "false");
-        result.fields.set("positionSeconds", juce::String(transport.getPosition().inSeconds(), 3));
+        result.fields.set("playing", transport.isPlaying());
+        result.fields.set("recording", transport.isRecording());
+        result.fields.set("looping", static_cast<bool>(transport.looping));
+        result.fields.set("positionSeconds", transport.getPosition().inSeconds());
         return result;
     }
 
     return Result::failure("not-ready", "Edit is unavailable");
 }
 
-Result DebugAppController::handleStateDump(const Command &command) const
+Result DebugAppController::handleStateDump() const
 {
-    if (command.argument.isNotEmpty())
-        return Result::failure("invalid-argument", "state-dump does not accept an argument");
-
     const auto file = m_debugHost.writeStateDump();
     if (file == juce::File() || !file.existsAsFile())
         return Result::failure("io-error", "Failed to write state dump");
@@ -216,9 +190,8 @@ Result DebugAppController::handlePlay() const
 {
     if (!m_debugHost.play())
         return Result::failure("not-ready", "Edit component is unavailable");
-
     auto result = Result::success();
-    result.fields.set("playing", "true");
+    result.fields.set("playing", true);
     return result;
 }
 
@@ -226,9 +199,8 @@ Result DebugAppController::handleStop() const
 {
     if (!m_debugHost.stop())
         return Result::failure("not-ready", "Edit component is unavailable");
-
     auto result = Result::success();
-    result.fields.set("playing", "false");
+    result.fields.set("playing", false);
     return result;
 }
 
@@ -236,16 +208,9 @@ Result DebugAppController::handleScreenshot(const Command &command) const
 {
     constexpr int maximumSnapshotWidth = 8192;
     int maxWidth = 640;
-    if (command.argument.isNotEmpty())
-    {
-        if (!command.argument.containsOnly("0123456789"))
-            return Result::failure("invalid-argument", "screenshot expects an optional integer maxWidth from 1 to 8192");
-
-        const auto parsedWidth = command.argument.getLargeIntValue();
-        if (parsedWidth <= 0 || parsedWidth > maximumSnapshotWidth)
-            return Result::failure("invalid-argument", "screenshot expects an optional integer maxWidth from 1 to 8192");
-        maxWidth = static_cast<int>(parsedWidth);
-    }
+    if (const auto *args = getArguments(command); args != nullptr && args->hasProperty("maxWidth"))
+        if (!readRequiredInt(*args, "maxWidth", maxWidth) || maxWidth < 1 || maxWidth > maximumSnapshotWidth)
+            return Result::failure("invalid-argument", "maxWidth must be an integer from 1 to 8192");
 
     const auto file = m_debugHost.captureSnapshot(maxWidth);
     if (file == juce::File() || !file.existsAsFile() || file.getSize() <= 0)
@@ -293,7 +258,7 @@ Result DebugAppController::handleEnsureTrack(const Command &command) const
             result.fields.set("trackId", track->itemID.toString());
             result.fields.set("name", track->getName());
             result.fields.set("type", type);
-            result.fields.set("created", "false");
+            result.fields.set("created", false);
             return result;
         }
     }
@@ -305,7 +270,7 @@ Result DebugAppController::handleEnsureTrack(const Command &command) const
     result.fields.set("trackId", track->itemID.toString());
     result.fields.set("name", track->getName());
     result.fields.set("type", type);
-    result.fields.set("created", "true");
+    result.fields.set("created", true);
     return result;
 }
 
@@ -329,7 +294,7 @@ Result DebugAppController::handleSelectTrack(const Command &command) const
     auto result = Result::success();
     result.fields.set("trackId", track->itemID.toString());
     result.fields.set("name", track->getName());
-    result.fields.set("selected", "true");
+    result.fields.set("selected", true);
     return result;
 }
 
@@ -367,7 +332,7 @@ Result DebugAppController::handleEnsureMidiClip(const Command &command) const
             auto result = Result::success();
             result.fields.set("clipId", midiClip->itemID.toString());
             result.fields.set("trackId", track->itemID.toString());
-            result.fields.set("created", "false");
+            result.fields.set("created", false);
             return result;
         }
     }
@@ -381,7 +346,7 @@ Result DebugAppController::handleEnsureMidiClip(const Command &command) const
     auto result = Result::success();
     result.fields.set("clipId", clip->itemID.toString());
     result.fields.set("trackId", track->itemID.toString());
-    result.fields.set("created", "true");
+    result.fields.set("created", true);
     return result;
 }
 
@@ -422,8 +387,8 @@ Result DebugAppController::handleEnsureMidiNote(const Command &command) const
             auto result = Result::success();
             result.fields.set("clipId", clip->itemID.toString());
             result.fields.set("noteKey", juce::String(noteNumber) + "@" + juce::String(startBeats, 6));
-            result.fields.set("created", "false");
-            result.fields.set("velocity", juce::String(note->getVelocity()));
+            result.fields.set("created", false);
+            result.fields.set("velocity", static_cast<int>(note->getVelocity()));
             return result;
         }
     }
@@ -440,8 +405,8 @@ Result DebugAppController::handleEnsureMidiNote(const Command &command) const
     auto result = Result::success();
     result.fields.set("clipId", clip->itemID.toString());
     result.fields.set("noteKey", juce::String(noteNumber) + "@" + juce::String(startBeats, 6));
-    result.fields.set("created", "true");
-    result.fields.set("velocity", juce::String(note->getVelocity()));
+    result.fields.set("created", true);
+    result.fields.set("velocity", static_cast<int>(note->getVelocity()));
     return result;
 }
 
@@ -479,18 +444,18 @@ Result DebugAppController::handleSetPluginParameter(const Command &command) cons
     auto result = Result::success();
     result.fields.set("pluginId", plugin->itemID.toString());
     result.fields.set("parameterId", parameter->paramID);
-    result.fields.set("value", juce::String(parameter->getCurrentValue(), 6));
-    result.fields.set("normalisedValue", juce::String(parameter->getCurrentNormalisedValue(), 6));
+    result.fields.set("value", parameter->getCurrentValue());
+    result.fields.set("normalisedValue", parameter->getCurrentNormalisedValue());
     return result;
 }
 
 Result DebugAppController::handleQuit() const
 {
-    NS_LOG_INFO(app, "debug shell requested quit");
+    NS_LOG_INFO(app, "MCP tool requested quit");
     m_debugHost.requestQuit();
 
     auto result = Result::success();
-    result.fields.set("quitting", "true");
+    result.fields.set("quitting", true);
     return result;
 }
 } // namespace NextStudio::Debug

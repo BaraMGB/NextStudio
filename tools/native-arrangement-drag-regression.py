@@ -103,7 +103,7 @@ def run(args):
         s.shell("screenshot 1600", "range-after.png")
 
     result = {"binary": str(args.binary), "binarySha256": fixture.file_hash(args.binary),
-              "fixture": "X11 1600x1000, isolated debug shell, default 100% scale",
+              "fixture": "X11 1600x1000, isolated MCP session, default 100% scale",
               "existingOverlaps": args.existing_overlaps, "checks": checks,
               "untested": "audio clips, vertical/group drags, native fractional scaling, physical displays, Windows/macOS"}
     (args.output / "results.json").write_text(json.dumps(result, indent=2) + "\n")

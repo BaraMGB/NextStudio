@@ -21,7 +21,7 @@ The following sequence is binding and repeats for every batch. It is not a globa
 7. Update technical documentation under `docs/components/`, `docs/architecture/`, or `docs/development/` and user documentation under `docs/user/` or `docs/ui/` as appropriate. Update `CHANGELOG.md` for user-visible changes. Apply the maintenance schema rather than creating a report for every small fix.
 8. Build with `BUILD_JOBS=12 ./build.sh rd` in the project-local agent environment.
 9. Run `BUILD_JOBS=12 ./test.sh rd` there.
-10. Perform focused UI/runtime validation, using the debug shell where practical.
+10. Perform focused UI/runtime validation, using the MCP server where practical.
 11. Produce the shared test artifact with `BUILD_JOBS=12 ./build_and_copy_shared.sh` there and let the maintainer test the software. Repeat relevant validation and artifact steps after any resulting changes.
 12. Receive maintainer validation in the active Pi Agent conversation and re-check the task's acceptance criteria before marking the item complete. Update tracker state separately when applicable. Commit or push only when explicitly requested.
 

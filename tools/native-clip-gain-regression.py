@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Audio clip gain mouse/field regression on a private 1600x1000 X11 display.
 
-Uses the isolated debug-shell fixture and a generated sine wave in its private
+Uses the isolated MCP fixture and a generated sine wave in its private
 sample directory. Never run against a user's normal DAW session.
 """
 import argparse
@@ -26,7 +26,7 @@ def run(args):
         s.x("windowfocus", window)
         s.shell("state-dump", "initial.json")
         work = Path(json.loads((args.output / "initial.json").read_text())["ui"]["workDir"])
-        if "debug-shell" not in work.parts:
+        if "mcp" not in work.parts:
             raise RuntimeError("Refusing a non-sandbox sample path")
         sample = work / "Samples/707/BassDrum1.wav"
         with wave.open(str(sample), "wb") as out:

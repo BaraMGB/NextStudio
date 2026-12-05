@@ -34,8 +34,8 @@ along with this program.  If not, see https://www.gnu.org/licenses/.
 #include "ApplicationViewState.h"
 #include "DebugLaunchDiagnostics.h"
 #include "DebugSessionEnvironment.h"
-#include "DebugShell.h"
 #include "Logging.h"
+#include "McpStdioServer.h"
 #include "MainComponent.h"
 #include "MainComponentDebugHost.h"
 #include "WineRendererFallback.h"
@@ -46,8 +46,9 @@ class NextStudioApplication : public juce::JUCEApplication
 public:
     struct LaunchOptions
     {
-        bool debugShell{false};
-        juce::String debugShellRequestId;
+        bool mcp{false};
+        bool deprecatedDebugShell{false};
+        juce::String mcpRequestId;
     };
 
     //==============================================================================
@@ -66,25 +67,51 @@ public:
     {
         m_initialiseEntered = true;
         m_launchOptions = parseLaunchOptions(commandLine);
+        if (m_launchOptions.deprecatedDebugShell)
+        {
+            std::cerr << "NextStudio --debug-shell has been removed; configure the native MCP server with NextStudio --mcp.\n";
+            quit();
+            return;
+        }
+        if (m_launchOptions.mcp && !NextStudio::Mcp::reserveProtocolStdout())
+        {
+            std::cerr << "NextStudio failed to reserve stdout for MCP protocol output.\n";
+            quit();
+            return;
+        }
         NS_LOG_INFO(app, "Welcome to " + getApplicationName() + " v" + getApplicationVersion());
         m_wineRendererFallback.start();
 
-        if (m_launchOptions.debugShell)
+        if (m_launchOptions.mcp)
         {
-            m_debugSessionDirectory = NextStudio::Debug::SessionEnvironment::createDebugSessionTempDirectory();
+            m_debugSessionDirectory = NextStudio::Debug::SessionEnvironment::createMcpSessionTempDirectory();
             if (m_debugSessionDirectory == juce::File())
             {
-                NS_LOG_ERROR(app, "failed to create debug-shell session directory");
+                NS_LOG_ERROR(app, "failed to create MCP session directory");
+                setApplicationReturnValue(1);
                 quit();
                 return;
             }
 
             const auto workspace = m_debugSessionDirectory.getChildFile("workspace");
-            workspace.createDirectory();
+            if (workspace.createDirectory().failed())
+            {
+                std::cerr << "Failed to create MCP workspace.\n";
+                setApplicationReturnValue(1);
+                quit();
+                return;
+            }
             m_applicationState = std::make_unique<ApplicationViewState>(m_debugSessionDirectory.getChildFile("settings/AppSettings.xml"));
             m_applicationState->setRootFolder(workspace);
             m_applicationState->m_setupComplete = true;
             m_applicationState->saveState();
+            if (!m_applicationState->getSettingsFile().existsAsFile())
+            {
+                std::cerr << "Failed to initialise MCP settings.\n";
+                setApplicationReturnValue(1);
+                quit();
+                return;
+            }
         }
         else
         {
@@ -94,29 +121,41 @@ public:
         const auto scale = juce::jlimit(0.2f, 3.0f, (float)m_applicationState->m_appScale.get());
         juce::Desktop::getInstance().setGlobalScaleFactor(scale);
 
-        mainWindow.reset(new MainWindow(getApplicationName(), *m_applicationState, m_launchOptions.debugShell, m_debugSessionDirectory, m_wineRendererFallback));
+        try
+        {
+            mainWindow.reset(new MainWindow(getApplicationName(), *m_applicationState, m_launchOptions.mcp, m_debugSessionDirectory, m_wineRendererFallback));
+        }
+        catch (const std::exception &error)
+        {
+            if (!m_launchOptions.mcp)
+                throw;
+            std::cerr << "MCP startup failed: " << error.what() << '\n';
+            setApplicationReturnValue(1);
+            quit();
+            return;
+        }
 
-        if (m_launchOptions.debugShell)
+        if (m_launchOptions.mcp)
         {
             if (auto *mainComponent = mainWindow->getMainComponent())
             {
                 m_debugHost = std::make_unique<NextStudio::Debug::MainComponentDebugHost>(*mainComponent);
-                m_debugShell = std::make_unique<NextStudio::Debug::DebugShell>(*m_debugHost);
-                m_debugShell->start();
+                m_mcpServer = std::make_unique<NextStudio::Mcp::StdioServer>(*m_debugHost);
+                m_mcpServer->start();
             }
             else
             {
-                NS_LOG_ERROR(app, "debug shell requested but MainComponent is unavailable");
+                NS_LOG_ERROR(app, "MCP server requested but MainComponent is unavailable");
             }
         }
     }
 
     void shutdown() override
     {
-        if (!m_initialiseEntered && m_launchOptions.debugShell && m_launchOptions.debugShellRequestId.isNotEmpty())
-            NextStudio::Debug::LaunchDiagnostics::recordDebugShellSingleInstanceRejection(getCommandLineParameters(), m_launchOptions.debugShellRequestId);
+        if (!m_initialiseEntered && m_launchOptions.mcp && m_launchOptions.mcpRequestId.isNotEmpty())
+            NextStudio::Debug::LaunchDiagnostics::recordMcpSingleInstanceRejection(getCommandLineParameters(), m_launchOptions.mcpRequestId);
 
-        m_debugShell = nullptr;
+        m_mcpServer = nullptr;
         m_debugHost = nullptr;
         m_wineRendererFallback.stop();
         mainWindow = nullptr;
@@ -145,8 +184,8 @@ public:
 
     void anotherInstanceStarted(const juce::String &commandLine) override
     {
-        if (parseLaunchOptions(commandLine).debugShell)
-            NS_LOG_WARN(app, "debug shell launch rejected because another NextStudio instance is already running");
+        if (parseLaunchOptions(commandLine).mcp)
+            NS_LOG_WARN(app, "MCP launch rejected because another NextStudio instance is already running");
     }
 
     static LaunchOptions parseLaunchOptions(const juce::String &commandLine)
@@ -158,10 +197,12 @@ public:
 
         for (const auto &arg : args)
         {
-            if (arg == "--debug-shell")
-                options.debugShell = true;
-            else if (arg.startsWith("--debug-shell-request-id="))
-                options.debugShellRequestId = arg.fromFirstOccurrenceOf("=", false, false).trim();
+            if (arg == "--mcp")
+                options.mcp = true;
+            else if (arg == "--debug-shell")
+                options.deprecatedDebugShell = true;
+            else if (arg.startsWith("--mcp-request-id="))
+                options.mcpRequestId = arg.fromFirstOccurrenceOf("=", false, false).trim();
         }
 
         return options;
@@ -170,15 +211,15 @@ public:
     class MainWindow : public juce::DocumentWindow
     {
     public:
-        MainWindow(juce::String name, ApplicationViewState &applicationSettings, bool debugShellEnabled, const juce::File &debugSessionDirectory, NextStudio::WineRendererFallback &wineRendererFallback)
+        MainWindow(juce::String name, ApplicationViewState &applicationSettings, bool mcpModeEnabled, const juce::File &debugSessionDirectory, NextStudio::WineRendererFallback &wineRendererFallback)
             : DocumentWindow(name, juce::Desktop::getInstance().getDefaultLookAndFeel().findColour(ResizableWindow::backgroundColourId), DocumentWindow::allButtons),
               m_applicationState(applicationSettings),
-              m_debugShellEnabled(debugShellEnabled),
+              m_mcpModeEnabled(mcpModeEnabled),
               m_debugSessionDirectory(debugSessionDirectory)
         {
             setUsingNativeTitleBar(true);
 
-            auto *mc = new MainComponent(m_applicationState, wineRendererFallback, m_debugShellEnabled, m_debugSessionDirectory);
+            auto *mc = new MainComponent(m_applicationState, wineRendererFallback, m_mcpModeEnabled, m_debugSessionDirectory);
             setContentOwned(mc, false);
 
 #if JUCE_IOS || JUCE_ANDROID
@@ -212,7 +253,7 @@ public:
 
         void closeButtonPressed() override
         {
-            if (m_debugShellEnabled)
+            if (m_mcpModeEnabled)
                 JUCEApplication::getInstance()->quit();
             else
                 JUCEApplication::getInstance()->systemRequestedQuit();
@@ -251,7 +292,7 @@ public:
         }
 
         ApplicationViewState &m_applicationState;
-        bool m_debugShellEnabled{false};
+        bool m_mcpModeEnabled{false};
         juce::File m_debugSessionDirectory;
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(MainWindow)
     };
@@ -264,7 +305,7 @@ private:
     NextStudio::WineRendererFallback m_wineRendererFallback;
     std::unique_ptr<MainWindow> mainWindow;
     std::unique_ptr<NextStudio::Debug::DebugHost> m_debugHost;
-    std::unique_ptr<NextStudio::Debug::DebugShell> m_debugShell;
+    std::unique_ptr<NextStudio::Mcp::StdioServer> m_mcpServer;
 };
 
 //==============================================================================

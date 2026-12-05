@@ -4,7 +4,7 @@
 - Audience: contributors and maintainer
 - Scope: approved or draft work not yet fully completed
 
-There are currently no active repository proposals.
+- [Native MCP server migration](native-mcp-server.md) — approved replacement of the private debug-shell protocol with an in-process stdio MCP server.
 
 The completed documentation reorganization and migration map are indexed in [history](../archive/README.md#documentation-migration).
 

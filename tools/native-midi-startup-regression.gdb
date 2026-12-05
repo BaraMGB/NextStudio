@@ -3,7 +3,7 @@
 #   -x tools/native-midi-startup-regression.gdb \
 #   autobuild/RelWithDebInfo/App/NextStudio_artefacts/RelWithDebInfo/NextStudio
 #
-# The debug-shell sandbox protects normal settings/recovery data. This fixture
+# The MCP sandbox protects normal settings/recovery data. This fixture
 # uses a virtual MIDI device and no instrument or physical controller. It forces
 # an early, already-delivered initial selection followed by a routing reset;
 # neither a later user selection nor a device notification may repair startup.
@@ -45,7 +45,7 @@ try:
         return f"{source}:{matches[0]}"
 
     before_editor = gdb.Breakpoint(source_line("m_editComponent = std::make_unique<EditComponent>"))
-    gdb.execute("run --debug-shell")
+    gdb.execute("run --mcp")
     select_setup_frame()
 
     # Seed the selected MIDI track while the real owner is still constructing

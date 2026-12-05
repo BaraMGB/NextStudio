@@ -116,7 +116,7 @@ class MainComponent
     , private FlaggedAsyncUpdater
 {
 public:
-    explicit MainComponent(ApplicationViewState &state, NextStudio::WineRendererFallback &wineRendererFallback, bool debugMode = false, const juce::File &debugSessionDirectory = {});
+    explicit MainComponent(ApplicationViewState &state, NextStudio::WineRendererFallback &wineRendererFallback, bool debugMode, const juce::File &debugSessionDirectory);
     void dragOperationEnded(const juce::DragAndDropTarget::SourceDetails &details) override;
     ~MainComponent() override;
 
@@ -189,7 +189,7 @@ private:
     ApplicationViewState &m_applicationState;
     NextLookAndFeel m_nextLookAndFeel;
 
-    tracktion_engine::Engine m_engine{ProjectInfo::projectName, std::make_unique<ExtendedUIBehaviour>(), nullptr};
+    tracktion_engine::Engine m_engine;
     juce::ApplicationCommandManager m_commandManager;
 
     tracktion_engine::SelectionManager m_selectionManager{m_engine};

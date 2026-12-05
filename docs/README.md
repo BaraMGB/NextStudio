@@ -8,7 +8,7 @@
 | Understand the project's principles | [Philosophy](philosophy.md) |
 | Look up a screen/control/plugin | UI and plugin references below |
 | Understand implementation | Architecture and component references below |
-| Build, test or debug | [Building](development/building.md), [Testing](development/testing.md), [Agent debug](agent-debug.md) |
+| Build, test or debug | [Building](development/building.md), [Testing](development/testing.md), [Native MCP agent control](agent-debug.md) |
 | Make a change | [Contributing](development/contributing.md), [Documentation maintenance schema](development/documentation-policy.md) |
 | Consult history or planned work | [Historical records](archive/README.md), [Active plans](plans/README.md), [Open-work queue](../Todo.md) |
 
@@ -85,7 +85,7 @@ Current references describe the repository revision containing them. Historical 
 - [Testing](development/testing.md) — console/native regressions, documentation checks and coverage boundaries.
 - [Source layout](development/source-layout.md) — repository map, registration and extension points.
 - [Wine/Bottles compatibility](development/wine-bottles.md) — Windows runtime fallbacks, testing and limitations.
-- [Agent debug](agent-debug.md) — isolated shell sessions, commands and artifacts.
+- [Native MCP agent control](agent-debug.md) — isolated stdio MCP sessions, tools and artifacts.
 - [Logging](logging.md) — API, categories, output policy and ground rules.
 
 Repository documentation is written in English. Commands are relative to the repository root unless stated otherwise. Public build examples retain portable script defaults; project-local agent settings are documented in the contribution workflow. Source-area details belong in the source-layout and subsystem references, not duplicated in this index.

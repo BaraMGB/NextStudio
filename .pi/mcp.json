@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "nextstudio": {
+      "command": "./autobuild/RelWithDebInfo/App/NextStudio_artefacts/RelWithDebInfo/NextStudio",
+      "args": ["--mcp"],
+      "cwd": ".",
+      "enabled": false,
+      "exposure": "codemode",
+      "description": "Control an isolated visible NextStudio session through its native MCP tools"
+    }
+  }
+}
