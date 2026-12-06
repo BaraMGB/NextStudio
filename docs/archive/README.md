@@ -49,6 +49,8 @@ Exact historical raster results describe the renderer/revision tested then. Late
 
 ## Platform validation
 
+- [Native MCP server migration](changes/native-mcp-server.md) — implemented and accepted. See [agent control](../agent-debug.md) for the current interface.
+
 - [Wine/Bottles pre-migration snapshot](changes/wine-bottles-validation.md) — original Ubuntu 24.04/Bottles/Wine 11 observations and reported native Windows RDP result. Exact tested package revision/durable evidence are not established. Current procedure, import guard, repaint timer and limitations live in [Wine/Bottles compatibility](../development/wine-bottles.md).
 
 ## Documentation migration

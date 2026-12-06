@@ -1,9 +1,14 @@
 # Native MCP server migration
 
-- Type: proposal
+- Type: historical implementation proposal
 - Audience: contributors and maintainer
-- Status: approved
+- Status: implemented; manual acceptance confirmed by the maintainer on 2026-12-06
+- Current references: [Native MCP agent control](../../agent-debug.md), [Testing](../../development/testing.md)
 - Scope: replace the agent debug-shell protocol with a native stdio MCP server
+
+## Outcome
+
+With the checkouts at `e60af62`, Linux passed `smoke-all` and both stdio/transport regression suites. Native macOS and Windows passed `smoke-basic` and `smoke-eof`; Windows used the CI package for that revision. Overload tests were run on Linux only. These automated results are distinct from the maintainer's subsequent acceptance. The following sections preserve the original proposal.
 
 ## Problem and scope
 

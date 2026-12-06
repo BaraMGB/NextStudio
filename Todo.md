@@ -8,8 +8,6 @@ GitHub issues are tracker entries for reported work and status only. Solution pr
 
 Work in small, separately validated batches. Bugs in existing behavior precede new features; Post v1.0 work remains last. Each application batch requires a concrete proposal and maintainer approval in the active Pi Agent conversation before implementation, followed by tests and a shared artifact for manual acceptance.
 
-Active infrastructure batch: [native MCP server migration](docs/plans/native-mcp-server.md), approved in the active Pi Agent conversation. It replaces the private agent debug-shell protocol without changing the product-feature priority below. Review corrections cover isolated Tracktion preferences, bounded asynchronous output and disconnect cleanup, shared envelope validation, accurate annotations, discoverable parameter bounds, explicit client-process ownership and model-based regressions. The macOS CI correction keeps signal-set calls macro-compatible and adds real application startup/EOF/quit smokes. Maintainer acceptance remains pending.
-
 1. **Reliability and plugin-window input:** #79 (crash diagnostics), then #60 (Space playback with plugin focus); keep platform-specific validation explicit.
 2. **Plugin and import workflows:** #107 (instrument creation/replacement), then #108 (external audio-file drops).
 3. **Larger track features:** #101 (track duplication), then #96 (effect sends/aux tracks).
@@ -50,6 +48,8 @@ Active infrastructure batch: [native MCP server migration](docs/plans/native-mcp
 - [ ] [#111 — Global modulation and macro controls](https://github.com/BaraMGB/NextStudio/issues/111) — route global modulators and macro controls to parameters through drag-and-drop or source-then-parameter selection.
 
 ## History
+
+- The [native MCP server migration](docs/archive/changes/native-mcp-server.md) passed manual maintainer acceptance on 2026-12-06.
 
 - [#100](https://github.com/BaraMGB/NextStudio/issues/100) (clip move/copy edge scrolling) and [#97](https://github.com/BaraMGB/NextStudio/issues/97) (object lasso edge scrolling) were completed and accepted on 2026-12-06 and are no longer part of the open-work queue. Current behavior and coverage limits are documented in [Song Editor](docs/components/song-editor.md#clip-and-lasso-edge-scrolling), [Piano Roll](docs/components/piano-roll-editor.md) and [Testing](docs/development/testing.md#editing-edge-scroll-validation).
 - [#106](https://github.com/BaraMGB/NextStudio/issues/106) (Track Chain/plugin-card contrast) was completed and accepted on 2026-11-30 and is no longer part of the open-work queue.
