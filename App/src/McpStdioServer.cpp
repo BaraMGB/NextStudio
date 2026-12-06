@@ -295,8 +295,9 @@ void runOutput(const std::shared_ptr<StdioServer::InputState> &state)
     // Only the writer masks SIGPIPE. A disconnected peer becomes an ordinary
     // write failure; the audio thread and normal application signals are untouched.
     sigset_t signals;
-    ::sigemptyset(&signals);
-    ::sigaddset(&signals, SIGPIPE);
+    // These POSIX APIs may be expression macros on macOS, so do not qualify them.
+    sigemptyset(&signals);
+    sigaddset(&signals, SIGPIPE);
     if (::pthread_sigmask(SIG_BLOCK, &signals, nullptr) != 0)
     {
         dispatchClosed(state, true, "MCP failed to mask writer SIGPIPE");

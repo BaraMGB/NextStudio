@@ -37,7 +37,7 @@ Only the `tools` server capability is advertised. Prompts, resources, sampling, 
 
 stdout is reserved for MCP messages. Application, JUCE and engine diagnostics are routed to stderr in MCP mode. A single input message is limited to 1 MiB, a response to 64 MiB, and at most 32 requests may be queued for or executing message-thread dispatch; excess requests receive a server-busy JSON-RPC error while output capacity remains available.
 
-Input and output use separate workers. Only application access executes serially on the JUCE message thread; it never waits for the client to read stdout. The output queue is bounded to 128 messages and 64 MiB plus one framing newline, including the writer's in-flight message. Exhausting either output bound or losing the response pipe closes the disposable session instead of accumulating memory or blocking the GUI. A POSIX writer-local SIGPIPE mask turns a disconnected pipe into a handled write failure without changing signal handling on the audio thread.
+Input and output use separate workers. Only application access executes serially on the JUCE message thread; it never waits for the client to read stdout. The output queue is bounded to 128 messages and 64 MiB plus one framing newline, including the writer's in-flight message. Exhausting either output bound or losing the response pipe closes the disposable session instead of accumulating memory or blocking the GUI. A POSIX writer-local SIGPIPE mask turns a disconnected pipe into a handled write failure without changing signal handling on the audio thread. Signal-set APIs are called without a C++ namespace qualifier because macOS may expose them as expression macros rather than functions.
 
 EOF and `quit` do not require a responsive stdout reader. Shutdown allows at most 500 ms to drain pending output, then abandons unread data and joins the workers. Windows synchronous pipe I/O is repeatedly cancelled after the applicable shutdown deadline to avoid a cancellation/start-I/O race. A client must keep reading until the responses it needs arrive; a disconnect or stalled-reader shutdown can truncate the final frame. Already applied edits are not rolled back. MCP processing never runs on the audio thread.
 
@@ -146,7 +146,7 @@ xvfb-run -a python3 tools/tests/mcp-transport-regression.py
 
 The Node command launches bounded fixture processes to check early exit, initialization timeout, spawn failure, malformed/oversized output, fragmented UTF-8 responses, graceful/forced shutdown, EOF and exit-wait cleanup. The stdio regression checks request IDs, schema validation, second-instance rejection and cleanup after both `quit` and EOF. It verifies the actual Tracktion settings path and compares empty and pre-populated normal profiles before and after each exit.
 
-The transport regression checks malformed envelopes against real track snapshots, tool annotations, unread screenshot output followed by EOF/quit, a closed response pipe, input/output overload, oversized input and cancellation before dispatch. It uses an atomic input batch while the disposable process is temporarily stopped to make queued cancellation deterministic, not a deliberately blocked JUCE thread. Each case must exit cleanly, remove its own sandbox and preserve a seeded normal profile. Both Python procedures accept `--binary` and a new `--output` evidence directory; the transport procedure also accepts `--case`. They do not replace audio-output or native project-workflow tests. CI runs both native Python regressions on Linux; Windows runs basic/EOF application smokes, while macOS only loads the maintained client and runs display-independent fixture tests.
+The transport regression checks malformed envelopes against real track snapshots, tool annotations, unread screenshot output followed by EOF/quit, a closed response pipe, input/output overload, oversized input and cancellation before dispatch. It uses an atomic input batch while the disposable process is temporarily stopped to make queued cancellation deterministic, not a deliberately blocked JUCE thread. Each case must exit cleanly, remove its own sandbox and preserve a seeded normal profile. Both Python procedures accept `--binary` and a new `--output` evidence directory; the transport procedure also accepts `--case`. They do not replace audio-output or native project-workflow tests. CI runs both native Python regressions on Linux. Windows and macOS run basic/EOF application smokes through the official-SDK client, verifying real initialization, repeated tool responses, quit/EOF process exit and sandbox cleanup; macOS launches the executable inside the built `.app` bundle. All platforms also run the display-independent client fixture tests. Basic/EOF smokes do not certify stalled or broken output pipes on Windows/macOS.
 
 Typical isolated Linux run:
 
@@ -155,6 +155,14 @@ xvfb-run -a env \
   NEXTSTUDIO_MCP_BINARY="$PWD/autobuild/RelWithDebInfo/App/NextStudio_artefacts/RelWithDebInfo/NextStudio" \
   NEXTSTUDIO_REQUIRE_AUDIO_CLOCK=0 \
   node tools/mcp-client.js smoke-all
+```
+
+On macOS, run basic/EOF checks from a logged-in GUI session against the executable inside the bundle (not via `open`, which does not provide the required stdio pipes):
+
+```bash
+export NEXTSTUDIO_MCP_BINARY="$PWD/autobuild/RelWithDebInfo/App/NextStudio_artefacts/RelWithDebInfo/NextStudio.app/Contents/MacOS/NextStudio"
+node tools/mcp-client.js smoke-basic
+node tools/mcp-client.js smoke-eof
 ```
 
 `NEXTSTUDIO_REQUIRE_AUDIO_CLOCK=0` is for hosted/headless runners without a functioning audio clock. Local audio validation must not use a successful `play` response as evidence of audible output; applicable fixtures record and inspect the real output path.

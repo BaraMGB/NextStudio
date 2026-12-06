@@ -158,9 +158,13 @@ jobs:
           node tools/mcp-client.js smoke-basic
           node tools/mcp-client.js smoke-eof
 
-      - name: Load MCP client through the official SDK (macOS)
+      - name: Run MCP stdio smoke tests (macOS)
         if: runner.os == 'macOS'
-        run: node -e "require('./tools/mcp-client.js')"
+        timeout-minutes: 5
+        run: |
+          export NEXTSTUDIO_MCP_BINARY="$PWD/build/App/NextStudio_artefacts/Release/NextStudio.app/Contents/MacOS/NextStudio"
+          node tools/mcp-client.js smoke-basic
+          node tools/mcp-client.js smoke-eof
 
       - name: Package (Linux)
         if: runner.os == 'Linux'
