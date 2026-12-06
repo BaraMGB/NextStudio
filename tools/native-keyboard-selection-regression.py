@@ -44,9 +44,11 @@ def run(args, output):
             print(name + ": PASS", flush=True)
 
         def drag(start, end):
+            view = s.midi_view()
             s.x("mousemove", *start, "mousedown", 1)
             s.x("mousemove", *end)
             s.x("mouseup", 1)
+            s.restore_midi_view(view)
 
         s.click(205, 822)
         selection("keyboard-initial-pitch", f_notes, clips=1)

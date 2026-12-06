@@ -487,16 +487,19 @@ void EditViewState::updatePositionFollower(const juce::String &timeLineID, int w
     }
 }
 
-void EditViewState::setPositionFollowerSuspended(const juce::String &timeLineID, bool suspended)
+EditViewState::FollowPause::FollowPause(EditViewState& owner, juce::String timeline)
+    : state(owner), id(std::move(timeline))
 {
-    if (suspended)
-        m_suspendedPositionFollowers[timeLineID] = true;
-    else
-        m_suspendedPositionFollowers.erase(timeLineID);
+    if (++state.m_suspendedPositionFollowers[id] == 1)
+        state.resetPositionFollower(id); // Discard interpolation anchored to the old view.
+}
 
-    // A page-follow interpolation is anchored to the pre-gesture view and must
-    // never resume after a manual pan.
-    resetPositionFollower(timeLineID);
+EditViewState::FollowPause::~FollowPause()
+{
+    auto it = state.m_suspendedPositionFollowers.find(id);
+    jassert(it != state.m_suspendedPositionFollowers.end());
+    if (--it->second == 0)
+        state.m_suspendedPositionFollowers.erase(it);
 }
 
 bool EditViewState::isPositionFollowerSuspended(const juce::String &timeLineID) const

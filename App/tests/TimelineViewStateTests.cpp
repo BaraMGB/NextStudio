@@ -42,11 +42,15 @@ void run()
     require(static_cast<bool>(evs.m_viewDataTree.getChildWithName("PianoRollFollowTest").getProperty(IDs::followsPlayhead)) == false,
             "MIDI follow state not stored in timeline node");
     evs.setFollowMode("SongEditor", EditViewState::FollowMode::Page);
-    evs.setPositionFollowerSuspended("SongEditor", true);
+    std::optional<EditViewState::FollowPause> pan, edgeScroll;
+    pan.emplace(evs, "SongEditor");
+    edgeScroll.emplace(evs, "SongEditor");
+    pan.reset();
+    require(!evs.isPositionFollowerSuspended("PianoRollFollowTest"), "follow suspension leaked across timelines");
     require(evs.isPositionFollowerSuspended("SongEditor"), "follow suspension was not recorded");
     require(evs.viewFollowsPos("SongEditor") && evs.getFollowMode("SongEditor") == EditViewState::FollowMode::Page,
             "follow suspension changed the persisted follow setting");
-    evs.setPositionFollowerSuspended("SongEditor", false);
+    edgeScroll.reset();
     require(!evs.isPositionFollowerSuspended("SongEditor"), "follow suspension was not released");
 
     auto *track = te::getAudioTracks(*edit)[0];

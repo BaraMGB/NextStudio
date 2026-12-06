@@ -696,14 +696,17 @@ double TimeLineComponent::getSnappedTime(double time)
     return snapTime(tracktion::TimePosition::fromSeconds(time), false).inSeconds();
 }
 
-TimelineSnapResolver TimeLineComponent::getMouseSnapResolver() const
+TimelineSnapResolver TimeLineComponent::getMouseSnapResolver(MouseSpace space) const
 {
-    const auto range = m_evs.getVisibleBeatRange(m_timeLineID, getWidth());
     const auto viewport = m_evs.getTimelineViewport(m_timeLineID);
+    // Content-space pointer coordinates already include the viewport translation.
+    // Zoom, DPI, component geometry and musical grid changes still re-anchor.
+    const auto revision = m_feedbackGeometryRevision + (space == MouseSpace::view
+        ? m_evs.getTimelineRevision(m_timeLineID) * 0x9e3779b97f4a7c15ULL : 0);
     return {m_evs.m_edit.tempoSequence,
             {isSnappingEnabled(), isUsingFixedSnap() ? getSnapIntervalBeats() : 0.0,
-             getBestSnapType(), getWidth() > 0 ? range.getLength().inBeats() / getWidth() : 0.0,
-             viewport.rasterScale, m_evs.getTimelineRevision(m_timeLineID) * 0x9e3779b97f4a7c15ULL + m_feedbackGeometryRevision, m_musicalSnapRevision,
+             getBestSnapType(), getWidth() > 0 ? double(m_tree.getProperty(IDs::beatsPerPixel, 0.1)) : 0.0,
+             viewport.rasterScale, revision, m_musicalSnapRevision,
              TimelineSoftSnap::profileForEditor(m_usePianoRollSnapSettings)}};
 }
 

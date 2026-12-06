@@ -61,6 +61,7 @@ public:
     void setDropTargetTrack(te::Track::Ptr track, bool acceptsDrop = false);
     void setDropTargetAcceptsDrop(bool acceptsDrop);
     void waveClipDragOperationEnded();
+    void discardClipPress();
     bool isClipAt(juce::Point<float> point) { return getCollectionAt(point) != nullptr || getClipHoverState(point, false).clip != nullptr; }
     void refreshCollections();
     void cancelCollectionSelection(bool restore);
@@ -112,6 +113,7 @@ private:
     tracktion::TimePosition getSnappedTime(tracktion::TimePosition time, bool downwards = false);
     tracktion::TimePosition getKnifeSplitTime(float x, juce::ModifierKeys mods);
     void refreshMouseSnapContext();
+    void updateDragPreview(const juce::MouseEvent&);
     void updateKnifeSplitPosition(float x, juce::ModifierKeys mods);
     juce::Rectangle<float> getClipRect(te::Clip::Ptr clip);
     ClipHoverState getClipHoverState(juce::Point<float> point, bool allowFadeHandles);

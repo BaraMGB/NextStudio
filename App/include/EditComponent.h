@@ -247,6 +247,7 @@ private:
 
     bool m_updateTracks = false, m_updateZoom = false, m_verticalUpdateSongEditor = false, m_dragOver = false, m_noteOffAll = false;
     PanDragGesture m_panGesture;
+    std::optional<EditViewState::FollowPause> m_panFollowPause;
     MouseGestureInput m_panInput;
     ToolWheelCycling::Accumulator m_toolWheelAccumulator;
     juce::Component::SafePointer<juce::Component> m_panCursorComponent;

@@ -277,6 +277,8 @@ juce::var createStateDump(const NextStudio::Debug::DebugHost &debugHost)
             const double b = double(node.getProperty(IDs::beatsPerPixel, 0.1));
             view->setProperty("id", id);
             view->setProperty("startBeat", node.getProperty(IDs::viewX, 0.0));
+            view->setProperty("verticalScroll", evs->getViewYScroll(id));
+            view->setProperty("verticalScale", evs->getViewYScale(id));
             view->setProperty("beatsPerPixel", b);
             view->setProperty("width", context.width);
             view->setProperty("rasterScale", context.rasterScale);

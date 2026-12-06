@@ -131,6 +131,32 @@ class Session:
         # Preserve complete track/clip/note records, excluding selection/view state.
         return [(track["id"], track.get("clips", [])) for track in state["edit"]["tracks"]]
 
+    def midi_view(self):
+        """Observe the active track timeline; the generic PianoRoll node is not active."""
+        result = self.shell("state-dump")
+        data = json.loads(Path(result["path"]).read_text())["edit"]
+        return next(v for v in data["timelines"] if v["id"] not in ("SongEditor", "PianoRoll"))
+
+    def restore_midi_view(self, target):
+        """Restore fixture coordinates with real middle-button pans after edge scrolling.
+
+        Selection tests intentionally reach grid edges. A completed gesture may
+        now have panned the view; never assume the next hard-coded hit is stable.
+        Intentional zoom changes retain their new horizontal origin.
+        """
+        for _ in range(20):
+            current = self.midi_view()
+            dx = ((current["startBeat"] - target["startBeat"]) / current["beatsPerPixel"]
+                  if current["beatsPerPixel"] == target["beatsPerPixel"] else 0)
+            dy = (target["verticalScroll"] - current["verticalScroll"]) * current["verticalScale"]
+            dx, dy = round(max(-400, min(400, dx))), round(max(-100, min(100, dy)))
+            if not dx and not dy:
+                return
+            self.x("mousemove", 800, 800, "mousedown", 2)
+            self.x("mousemove", 800 + dx, 800 + dy)
+            self.x("mouseup", 2)
+        raise AssertionError("Could not restore native MIDI fixture view")
+
     def x(self, *args):
         subprocess.run(["xdotool", *map(str, args)], check=True, timeout=10)
         time.sleep(self.args.delay)

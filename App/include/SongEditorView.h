@@ -26,6 +26,7 @@ along with this program.  If not, see https://www.gnu.org/licenses/.
 #include "TimeLineComponent.h"
 #include "ClipPropertyEdit.h"
 #include "ClipGestureLimits.h"
+#include "DragEdgeScroll.h"
 #include "TrackLaneComponent.h"
 #include "LassoSelectionComponent.h"
 #include "SharedSelectionSnapshot.h"
@@ -39,6 +40,7 @@ class SongEditorView
     : public juce::Component
     , public juce::ChangeListener
     , public juce::DragAndDropTarget
+    , private juce::FocusChangeListener
 {
 public:
     /** Overlay component to handle TimeRange interaction exclusively */
@@ -93,7 +95,7 @@ public:
     bool isSelectingTimeRange() const { return m_timeRangeGesture.active(); }
     void cancelSelectionGestures(bool restore = true);
     bool takeCancelledSelection(const juce::MouseEvent& event) { return m_cancelledSelection.consume(event); }
-    void beginSelectionInput() { cancelSelectionGestures(); }
+    void beginSelectionInput() { m_cancelledClipPress.reset(); cancelSelectionGestures(); }
     void clearSelectedTimeRange();
 
     int getYForTrack(te::Track *track);
@@ -114,6 +116,13 @@ public:
     void beginClipMouseGesture(double pointerX);
     void updateClipMouseGesture(double pointerX, bool bypass);
     void updateDragGhost(te::Clip::Ptr clip, tracktion::TimeDuration delta, int verticalOffset);
+    juce::MouseEvent constrainClipMoveEvent(const juce::MouseEvent&) const;
+    juce::MouseEvent dragEventAfterEdgeScroll(const juce::MouseEvent&);
+    void stopEdgeScroll();
+    void cancelHeldClipDrag();
+    bool isCancelledClipPress(const juce::MouseEvent&) const;
+    bool releaseCancelledClipPress(const juce::MouseEvent&);
+    void setVerticalDragScrollHandler(std::function<double(double)> handler) { m_verticalDragScroll = std::move(handler); }
     void setClipPropertyPreview(const juce::Array<ClipPropertyEdit> &);
 
     void updateTrackHeights(EditViewState &evs);
@@ -177,6 +186,26 @@ public:
     }
 
 private:
+    double dragScrollWidth() const { return juce::jmax(0, getWidth() - m_editViewState.m_applicationState.getScrollbarThickness()); }
+    bool isClipMove() const;
+    std::pair<TimelineSnapResolver, double> clipGestureInput(double localX) const;
+    void globalFocusChanged(juce::Component*) override;
+    struct CancelledClipPress
+    {
+        CancelledClipPress(EditViewState& evs, const juce::String& id, juce::MouseInputSource s)
+            : source(s), down(s.getLastMouseDownTime()), pause(evs, id) {}
+        juce::MouseInputSource source;
+        juce::Time down;
+        EditViewState::FollowPause pause;
+    };
+    std::optional<juce::MouseInputSource> m_clipMoveSource;
+    std::optional<CancelledClipPress> m_cancelledClipPress;
+    std::optional<EditViewState::FollowPause> m_edgeFollowPause;
+    juce::Component::SafePointer<TrackLaneComponent> m_clipSourceLane;
+    std::function<double(double)> m_verticalDragScroll;
+    DragEdgeScroll::Config m_edgeScrollConfig;
+    double m_lastEdgeScrollTime = 0;
+    bool m_edgeRepeatActive = false;
     ClipGestureLimits::Kind clipGestureKind() const;
     bool m_clipInteractionActive = false;
     tracktion::TimeRange getSelectedTimeRange();

@@ -1,6 +1,6 @@
 # NextStudio open-work queue
 
-Synced from [GitHub issues](https://github.com/BaraMGB/NextStudio/issues) on 2026-12-05: **12 open issues**. Entries are grouped by milestone; the execution order below defines implementation priority.
+Synced from [GitHub issues](https://github.com/BaraMGB/NextStudio/issues) on 2026-12-06: **10 open issues**. Entries are grouped by milestone; the execution order below defines implementation priority.
 
 GitHub issues are tracker entries for reported work and status only. Solution proposals, review, validation and acceptance take place directly in the active Pi Agent conversation. Refresh issue/milestone state before starting a batch. Follow the [mandatory contribution workflow](docs/development/contributing.md) and [documentation maintenance schema](docs/development/documentation-policy.md).
 
@@ -10,20 +10,17 @@ Work in small, separately validated batches. Bugs in existing behavior precede n
 
 Active infrastructure batch: [native MCP server migration](docs/plans/native-mcp-server.md), approved in the active Pi Agent conversation. It replaces the private agent debug-shell protocol without changing the product-feature priority below. Review corrections cover isolated Tracktion preferences, bounded asynchronous output and disconnect cleanup, shared envelope validation, accurate annotations, discoverable parameter bounds, explicit client-process ownership and model-based regressions. Maintainer acceptance remains pending.
 
-1. **Editing edge scrolling:** #100 (clip moves), then #97 (selection), reusing shared edge-scroll behavior where appropriate without expanding either issue's scope.
-2. **Reliability and plugin-window input:** #79 (crash diagnostics), then #60 (Space playback with plugin focus); keep platform-specific validation explicit.
-3. **Plugin and import workflows:** #107 (instrument creation/replacement), then #108 (external audio-file drops).
-4. **Larger track features:** #101 (track duplication), then #96 (effect sends/aux tracks).
-5. **Post v1.0:** #105 (SFZ player), #21 (detachable Piano Roll), then #111 (global modulation/macros); reassess dependencies before starting this milestone.
+1. **Reliability and plugin-window input:** #79 (crash diagnostics), then #60 (Space playback with plugin focus); keep platform-specific validation explicit.
+2. **Plugin and import workflows:** #107 (instrument creation/replacement), then #108 (external audio-file drops).
+3. **Larger track features:** #101 (track duplication), then #96 (effect sends/aux tracks).
+4. **Post v1.0:** #105 (SFZ player), #21 (detachable Piano Roll), then #111 (global modulation/macros); reassess dependencies before starting this milestone.
 
 ## v0.07 alpha
 
-[Milestone](https://github.com/BaraMGB/NextStudio/milestone/7) — 8 open issues.
+[Milestone](https://github.com/BaraMGB/NextStudio/milestone/7) — 6 open issues.
 
 ### Editing and arrangement
 
-- [ ] [#97 — Autoscroll when group selecting events/notes](https://github.com/BaraMGB/NextStudio/issues/97) — allow selection of events and notes initially outside the viewport.
-- [ ] [#100 — Auto-scroll Song Editor horizontally and vertically while moving clips](https://github.com/BaraMGB/NextStudio/issues/100) — edge scrolling for move/copy drags, including multiple clips; update preview and destination continuously, and stop cleanly on completion or cancellation. Resizing, lasso selection and other drag operations are outside this issue's scope.
 - [ ] [#101 — Track duplication](https://github.com/BaraMGB/NextStudio/issues/101) — duplicate tracks for plugin variations and double tracking.
 
 ### Audio and routing
@@ -54,6 +51,7 @@ Active infrastructure batch: [native MCP server migration](docs/plans/native-mcp
 
 ## History
 
+- [#100](https://github.com/BaraMGB/NextStudio/issues/100) (clip move/copy edge scrolling) and [#97](https://github.com/BaraMGB/NextStudio/issues/97) (object lasso edge scrolling) were completed and accepted on 2026-12-06 and are no longer part of the open-work queue. Current behavior and coverage limits are documented in [Song Editor](docs/components/song-editor.md#clip-and-lasso-edge-scrolling), [Piano Roll](docs/components/piano-roll-editor.md) and [Testing](docs/development/testing.md#editing-edge-scroll-validation).
 - [#106](https://github.com/BaraMGB/NextStudio/issues/106) (Track Chain/plugin-card contrast) was completed and accepted on 2026-11-30 and is no longer part of the open-work queue.
 - [#109](https://github.com/BaraMGB/NextStudio/issues/109) (In-app Quit button and Ctrl/Cmd+Q shortcut) was completed and accepted on 2026-11-29 and is no longer part of the open-work queue.
 - [#114](https://github.com/BaraMGB/NextStudio/issues/114) / [#115](https://github.com/BaraMGB/NextStudio/issues/115) (Arpeggiator event timing and source velocity) were completed and accepted on 2026-11-29 and are no longer part of the open-work queue. The independent host automation-sub-block MIDI merge limitation remains documented in [Testing](docs/development/testing.md#arpeggiator-event-timing-and-velocity).

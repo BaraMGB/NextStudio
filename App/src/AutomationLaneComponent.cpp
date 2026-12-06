@@ -286,7 +286,7 @@ void AutomationLaneComponent::refreshMouseSnapContext()
     if (auto event = m_mouseInput.forContext(*this, juce::ModifierKeys::getCurrentModifiers()); event && event->mouseWasDraggedSinceMouseDown())
     {
         juce::ScopedValueSetter<bool> replay(m_refreshingSnapContext, true);
-        mouseDrag(*event);
+        updateDragPreview(*event);
     }
 }
 
@@ -295,10 +295,16 @@ void AutomationLaneComponent::modifierKeysChanged(const juce::ModifierKeys& mods
     m_songEditor.modifierKeysChanged(mods);
     if (m_timeGesture.active())
         if (auto event = m_mouseInput.withModifiers(mods); event && event->mouseWasDraggedSinceMouseDown())
-            mouseDrag(*event);
+            updateDragPreview(*event);
 }
 
 void AutomationLaneComponent::mouseDrag(const juce::MouseEvent &e)
+{
+    if (m_mouseInput.belongsToGesture(e))
+        updateDragPreview(m_songEditor.dragEventAfterEdgeScroll(e));
+}
+
+void AutomationLaneComponent::updateDragPreview(const juce::MouseEvent &e)
 {
     if (!m_mouseInput.belongsToGesture(e)) return;
     m_mouseInput.remember(e);
@@ -417,7 +423,7 @@ void AutomationLaneComponent::mouseUp(const juce::MouseEvent &e)
         return;
     }
     if ((m_timeGesture.active() || m_isLassoInteraction) && e.mouseWasDraggedSinceMouseDown())
-        mouseDrag(e);
+        updateDragPreview(e);
     m_isDragging = false;
     m_timeGesture.reset();
     m_mouseInput.reset();

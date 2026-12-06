@@ -125,6 +125,10 @@ Lasso selects clips by their displayed rectangles, or automation points when sta
 
 Range independently selects a musical interval over tracks/automation lanes, including empty space. Its existing snapping, move/copy/resize/delete operations remain separate from object selection. It returns to Pointer after completion; Escape restores the previous range/selection.
 
+### Edge auto-scroll
+
+While moving/copying clips or drawing an object lasso, hold the pointer near or beyond an arrangement edge to scroll horizontally or vertically. Speed increases toward the edge and remains capped outside; scrolling continues without further pointer movement. Clip previews/destinations and lasso membership update as content comes into view. Selected groups retain their relative positions; folder content blocks scroll horizontally only and keep their child tracks. Return to the centre, release, or press Escape to stop scrolling. If the playhead turns the page before the clip reaches the edge, the clip preview stays at the same grip point. During playback, horizontal edge scrolling pauses Follow Playhead. Pressing Escape during a clip drag immediately removes the preview and stops edge scrolling at the current view. Follow resumes on release; the clip is not moved or copied. With the Song Editor still active, releasing outside its window places the clip normally. Switching to another application during a drag cancels the edit instead. Existing timeline/track limits apply. Resizing, stretching, fades, gain and Range gestures do not gain auto-scroll from this feature.
+
 ### Editing (Pointer Tool)
 
 - **Select:** Click on clip/automation point. `Shift`+click for multiple selection. `Ctrl/Cmd`+click to add/remove. A plain clip click commits selection on release so an existing Track Chain can remain visible while the same press turns into a drag.

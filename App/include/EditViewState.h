@@ -260,7 +260,18 @@ public:
     void setFollowMode(const juce::String &timeLineID, FollowMode mode);
     FollowMode getFollowMode(const juce::String &timeLineID) const;
     void updatePositionFollower(const juce::String &timeLineID, int width);
-    void setPositionFollowerSuspended(const juce::String &timeLineID, bool suspended);
+    // Gesture-owned, not timer-owned: overlapping owners release independently.
+    class FollowPause
+    {
+    public:
+        FollowPause(EditViewState&, juce::String timeline);
+        ~FollowPause();
+        FollowPause(const FollowPause&) = delete;
+        FollowPause& operator=(const FollowPause&) = delete;
+    private:
+        EditViewState& state;
+        const juce::String id;
+    };
     [[nodiscard]] bool isPositionFollowerSuspended(const juce::String &timeLineID) const;
     void resetPositionFollower(const juce::String &timeLineID);
 
@@ -323,7 +334,7 @@ private:
         bool isScrolling = false;
     };
     std::map<juce::String, FollowScrollState> m_followScrollStates;
-    std::map<juce::String, bool> m_suspendedPositionFollowers;
+    std::map<juce::String, unsigned> m_suspendedPositionFollowers;
     RecordCountInState m_recordCountIn;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(EditViewState)

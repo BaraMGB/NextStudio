@@ -86,7 +86,8 @@ public:
     double getNudgeDeltaBeats(double beat, int direction) const;
     tracktion::TimePosition snapTime(tracktion::TimePosition time, bool down = false) const;
     double getSnappedTime(double time);
-    TimelineSnapResolver getMouseSnapResolver() const;
+    enum class MouseSpace { view, content };
+    TimelineSnapResolver getMouseSnapResolver(MouseSpace = MouseSpace::view) const;
     void setMouseFeedback(std::optional<TimelineInteractionFeedback>, std::function<void()> refresh = {});
     void clearMouseFeedback(TimelineFeedbackOwner);
     void drawMouseFeedback(juce::Graphics&, TimelineFeedbackOwner);

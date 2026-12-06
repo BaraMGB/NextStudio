@@ -146,6 +146,10 @@ An arrangement lasso never implicitly creates a TimeRange on release. Arrangemen
 Range still returns to Pointer; MIDI Range remains active. Range snapshots and
 lasso snapshots are independent, as are their begin/update/end APIs.
 
+## Edge scrolling
+
+Object lassos in the arrangement and Piano Roll use the shared `DragEdgeScroll` policy. The arrangement uses JUCE drag auto-repeat; the Piano Roll uses its own message-thread timer. Both continue scrolling for a stationary edge/outside pointer and re-evaluate selection from the saved musical anchor after each applied pan. Arrangement clip/automation lassos and the Piano Roll grid scroll in both axes; velocity-marker lassos scroll horizontally only. The endpoint stays within the visible source, so newly revealed content is selected through the existing hit tests, not a second selection implementation. Snapshot-based add/toggle/shrink/cancel semantics are unchanged. Release, cancellation, source teardown and scroll limits stop scrolling. Independent Range gestures are not enrolled. See [Testing](../development/testing.md#editing-edge-scroll-validation).
+
 ## Source and validation
 
 - `App/include/SelectionGestures.h`

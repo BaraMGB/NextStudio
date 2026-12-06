@@ -49,6 +49,7 @@ class MidiViewport
     , public juce::MultiTimer
     , private juce::ValueTree::Listener
     , private juce::ChangeListener
+    , private juce::FocusChangeListener
 {
 public:
     struct MidiClipboardNote
@@ -177,6 +178,7 @@ private:
     void updateToolCursor();
     bool beginPanGesture(const juce::MouseEvent&);
     void finishPanGesture();
+    void globalFocusChanged(juce::Component*) override;
     void changeListenerCallback(juce::ChangeBroadcaster *) override;
     void valueTreeChildAdded(juce::ValueTree &, juce::ValueTree &) override;
     void valueTreeChildRemoved(juce::ValueTree &, juce::ValueTree &, int) override;
@@ -256,6 +258,7 @@ private:
     juce::Array<int> m_activeGuideNoteKeys;
 
     bool m_noteInteractionActive = false, m_committingInteraction = false, m_refreshingSnapContext = false;
+    std::optional<EditViewState::FollowPause> m_panFollowPause, m_lassoFollowPause;
     PanDragGesture m_panGesture;
     MouseGestureInput m_panInput;
     ToolWheelCycling::Accumulator m_toolWheelAccumulator;

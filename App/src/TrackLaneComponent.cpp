@@ -545,8 +545,15 @@ void TrackLaneComponent::mouseDown(const juce::MouseEvent &e)
 
 void TrackLaneComponent::mouseDrag(const juce::MouseEvent &e)
 {
-    if (!m_mouseInput.belongsToGesture(e)) return;
-    m_mouseInput.remember(e);
+    if (!m_mouseInput.belongsToGesture(e) || m_songEditor.isCancelledClipPress(e)) return;
+    updateDragPreview(m_songEditor.dragEventAfterEdgeScroll(e));
+}
+
+void TrackLaneComponent::updateDragPreview(const juce::MouseEvent &rawEvent)
+{
+    if (!m_mouseInput.belongsToGesture(rawEvent) || m_songEditor.isCancelledClipPress(rawEvent)) return;
+    m_mouseInput.remember(rawEvent);
+    const auto e = m_songEditor.constrainClipMoveEvent(rawEvent);
     if (m_gainMouseDown)
     {
         validateGainGesture();
@@ -627,7 +634,7 @@ void TrackLaneComponent::mouseDrag(const juce::MouseEvent &e)
                 startWaveClipDrag(waveClip, e);
 
         if (m_isWaveClipDragActive)
-            updateWaveClipDragImage(e.getScreenPosition());
+            updateWaveClipDragImage(rawEvent.getScreenPosition());
 
         m_songEditor.updateClipMouseGesture(e.position.x, e.mods.isShiftDown());
 
@@ -649,10 +656,22 @@ void TrackLaneComponent::mouseDrag(const juce::MouseEvent &e)
 
 void TrackLaneComponent::mouseUp(const juce::MouseEvent &e)
 {
+    if (m_songEditor.releaseCancelledClipPress(e))
+    {
+        clearPendingClipSelection();
+        m_collectionMouseDown = false;
+        m_isWaveClipDragActive = false;
+        m_waveClipDragImageVisible = false;
+        m_waveClipDragImage = {};
+        m_draggedWaveClip = nullptr;
+        m_mouseInput.reset();
+        refreshCursor(e.mods);
+        return;
+    }
     if (!m_mouseInput.belongsToGesture(e)) return;
     if (m_gainMouseDown)
     {
-        mouseDrag(e);
+        updateDragPreview(e);
         releaseGainKeyCapture();
         auto gesture = std::move(m_gainEdit);
         if (gesture) gesture->commit();
@@ -667,7 +686,7 @@ void TrackLaneComponent::mouseUp(const juce::MouseEvent &e)
     }
     if (m_collectionMouseDown)
     {
-        if (e.mouseWasDraggedSinceMouseDown()) mouseDrag(e);
+        if (e.mouseWasDraggedSinceMouseDown()) updateDragPreview(e);
         auto& drag = m_songEditor.getDragState();
         if (auto collection = drag.draggedCollection; collection && drag.collectionGuard.matches())
         {
@@ -703,7 +722,7 @@ void TrackLaneComponent::mouseUp(const juce::MouseEvent &e)
         return;
     }
     if (e.mouseWasDraggedSinceMouseDown())
-        mouseDrag(e);
+        updateDragPreview(e);
     auto &dragState = m_songEditor.getDragState();
 
     auto *dragContainer = juce::DragAndDropContainer::findParentDragContainerFor(this);
@@ -745,8 +764,9 @@ void TrackLaneComponent::mouseUp(const juce::MouseEvent &e)
             return;
         }
 
-        // Finalize Move/Resize
-        auto globalEvent = e.getEventRelativeTo(&m_songEditor);
+        // Finalize the same in-bounds move destination as the preview, even
+        // when release occurs outside the visible arrangement.
+        auto globalEvent = m_songEditor.constrainClipMoveEvent(e).getEventRelativeTo(&m_songEditor);
         int verticalOffset = m_songEditor.getVerticalOffset(m_track, globalEvent.position.toInt());
 
         m_songEditor.updateDragGhost(dragState.draggedClip, dragState.timeDelta, verticalOffset);
@@ -851,7 +871,7 @@ void TrackLaneComponent::modifierKeysChanged(const juce::ModifierKeys &mods)
     m_songEditor.modifierKeysChanged(mods);
     if (m_songEditor.getDragState().isClipDrag())
         if (auto event = m_mouseInput.withModifiers(mods); event && event->mouseWasDraggedSinceMouseDown())
-            mouseDrag(*event);
+            updateDragPreview(*event);
     if (m_songEditor.getToolMode() == Tool::knife && (m_hoveredClip != nullptr || m_hoveredCollection != nullptr))
     {
         const auto event = m_mouseInput.withModifiers(mods);
@@ -1170,6 +1190,21 @@ void TrackLaneComponent::setDropTargetAcceptsDrop(bool acceptsDrop)
         m_songEditor.getDragState().dropTargetAcceptsDrop = acceptsDrop;
 }
 
+void TrackLaneComponent::discardClipPress()
+{
+    if (m_isWaveClipDragActive && m_waveClipDragImageVisible)
+        if (auto* host = juce::DragAndDropContainer::findParentDragContainerFor(this))
+            host->setCurrentDragImage(juce::ScaledImage(juce::Image(juce::Image::ARGB, 1, 1, true)));
+    m_isWaveClipDragActive = false;
+    m_waveClipDragImage = {};
+    m_waveClipDragImageVisible = false;
+    m_draggedWaveClip = nullptr; // A late native drop must not expose the cancelled payload.
+    m_collectionMouseDown = false;
+    clearPendingClipSelection();
+    m_mouseInput.reset();
+    repaint();
+}
+
 void TrackLaneComponent::waveClipDragOperationEnded()
 {
     // Normal mouse-up finalises the arrangement gesture before JUCE tears down
@@ -1183,9 +1218,8 @@ void TrackLaneComponent::waveClipDragOperationEnded()
     m_waveClipDragImageVisible = false;
     clearPendingClipSelection();
     m_mouseInput.reset();
-    m_songEditor.endDrag();
-    m_songEditor.updateDragGhost(nullptr, {}, 0);
-    m_songEditor.repaint();
+    m_draggedWaveClip = nullptr;
+    m_songEditor.cancelHeldClipDrag();
     repaint();
 }
 
@@ -1216,7 +1250,10 @@ void TrackLaneComponent::startWaveClipDrag(te::WaveAudioClip::Ptr clip, const ju
     auto dragImage = snapshotBounds.isEmpty() ? juce::Image{} : createComponentSnapshot(snapshotBounds);
     m_waveClipDragImage = juce::ScaledImage(dragImage);
     m_waveClipDragImageVisible = true;
-    dragContainer->startDragging("WaveClip", this, m_waveClipDragImage, true, nullptr, &event.source);
+    // WaveClip's drop targets (track headers and Drum Sampler pads) are in the
+    // main drag container. Keep its image there too: a separate desktop peer
+    // can retain keyboard focus when the source window loses mouse capture.
+    dragContainer->startDragging("WaveClip", this, m_waveClipDragImage, false, nullptr, &event.source);
 }
 
 void TrackLaneComponent::updateWaveClipDragImage(juce::Point<int> screenPosition)

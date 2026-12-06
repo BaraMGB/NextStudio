@@ -114,6 +114,7 @@ public:
     juce::Array<CachedCurvePoint> getVisiblePoints(double visibleStartBeat, double visibleEndBeat) const;
 
 private:
+    void updateDragPreview(const juce::MouseEvent&);
     struct CurvePoint
     {
         CurvePoint(tracktion::TimePosition t, double v, int i, te::AutomatableParameter::Ptr p)

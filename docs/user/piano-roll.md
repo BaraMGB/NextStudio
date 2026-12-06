@@ -147,6 +147,8 @@ Drag the left or right edge of a note. The cursor changes near resizable edges. 
 
 #### Auto-scroll while dragging
 
+Object lasso selection also scrolls horizontally and vertically near or beyond the grid edges, including when the pointer stays still. Its original musical anchor remains fixed and membership updates as notes come into view. Velocity-lane lassos scroll horizontally only. Switching to another application cancels either lasso, stops scrolling and restores the previous selection; returning or releasing the mouse does not resume the cancelled gesture. Focus changes inside NextStudio do not cancel it. Release, Escape, returning to the central area or reaching the view limits stops scrolling. Horizontal lasso scrolling pauses Follow Playhead until release or cancellation without changing its setting. Velocity markers on beat zero can be selected by dragging all the way to the left edge. Independent Range selection keeps its existing behavior.
+
 Moving notes into a grid edge automatically scrolls the Piano Roll horizontally and vertically. The speed increases as the pointer approaches or passes the edge, and scrolling continues while the pointer is held outside the grid. The grabbed reference note remains at the visible boundary. Horizontal auto-scroll also applies while resizing a note edge; resize gestures do not scroll vertically. Scrolling stops in a direction when the selection cannot move any farther, including at its left movement or minimum-duration limit. For multi-note moves, vertical scrolling stops as soon as any selected note reaches MIDI pitch 0 or 127. Beat zero and the visible timeline and piano-key ranges also limit scrolling without changing the existing move, copy, snap, or undo behavior.
 
 #### Insert by double-click

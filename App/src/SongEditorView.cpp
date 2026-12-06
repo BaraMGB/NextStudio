@@ -34,6 +34,7 @@ SongEditorView::SongEditorView(EditViewState &evs, MenuBar &toolBar, TimeLineCom
       m_timeLine(timeLine),
       m_timeRangeOverlay(*this)
 {
+    juce::Desktop::getInstance().addFocusChangeListener(this);
     setWantsKeyboardFocus(true);
     setName("SongEditorView");
     m_lassoComponent.setProjection([this](juce::Point<double> point)
@@ -52,6 +53,8 @@ SongEditorView::SongEditorView(EditViewState &evs, MenuBar &toolBar, TimeLineCom
 
 SongEditorView::~SongEditorView()
 {
+    juce::Desktop::getInstance().removeFocusChangeListener(this);
+    stopEdgeScroll();
     m_editViewState.m_thumbNailManager->removeChangeListener(this);
     m_editViewState.m_trackHeightManager->removeChangeListener(this);
     m_editViewState.m_edit.getTransport().removeChangeListener(this);
@@ -142,7 +145,9 @@ void SongEditorView::paintOverChildren(juce::Graphics &g)
                     auto x1 = m_editViewState.getVisibleBeatRange(m_timeLine.getTimeLineID(), getWidth()).getStart().inBeats();
                     auto x2 = m_editViewState.getVisibleBeatRange(m_timeLine.getTimeLineID(), getWidth()).getEnd().inBeats();
                     juce::Rectangle<float> trackRect(0.0f, targetY, static_cast<float>(getWidth()), targetH);
-                    GUIHelpers::drawClip(g, *this, m_editViewState, targetRect, selectedClip, targetTrack->getColour().withAlpha(0.1f), trackRect, x1, x2);
+                    const te::ClipPosition previewPosition{preview, position.getOffset()};
+                    GUIHelpers::drawClip(g, *this, m_editViewState, targetRect, selectedClip, targetTrack->getColour().withAlpha(0.1f), trackRect, x1, x2,
+                                         isClipMove() ? &previewPosition : nullptr);
                 }
                 else
                 {
@@ -495,14 +500,110 @@ int SongEditorView::getYForTrack(te::Track *track)
     return -1;
 }
 
+bool SongEditorView::isClipMove() const
+{
+    return m_dragState.isClipDrag() && m_dragState.draggedClip
+        && !m_dragState.isLeftEdge && !m_dragState.isRightEdge
+        && !m_dragState.isTimeStretching && !m_dragState.isFadeIn && !m_dragState.isFadeOut;
+}
+
+juce::MouseEvent SongEditorView::constrainClipMoveEvent(const juce::MouseEvent& event) const
+{
+    if (!isClipMove()) return event;
+    auto local = event.getEventRelativeTo(const_cast<SongEditorView*>(this));
+    const juce::Point<float> position{
+        float(DragEdgeScroll::clampInteractionPosition(local.position.x, dragScrollWidth())),
+        float(DragEdgeScroll::clampInteractionPosition(local.position.y, getHeight()))};
+    return local.withNewPosition(position).getEventRelativeTo(event.eventComponent);
+}
+
+juce::MouseEvent SongEditorView::dragEventAfterEdgeScroll(const juce::MouseEvent& event)
+{
+    const bool moving = isClipMove();
+    if (!moving && !m_lassoComponent.active()) return event;
+    if (moving)
+    {
+        m_clipMoveSource = event.source;
+        m_clipSourceLane = dynamic_cast<TrackLaneComponent*>(event.eventComponent);
+    }
+
+    // Only dispatched mouseDrag (including JUCE auto-repeat) advances the view.
+    // Geometry/modifier replay and mouseUp only refresh the preview.
+    const auto local = event.getEventRelativeTo(this);
+    const auto speed = DragEdgeScroll::velocity(local.position.x, local.position.y, dragScrollWidth(), getHeight(),
+        {true, !m_dragState.draggedCollection}, m_edgeScrollConfig);
+    if (!event.mouseWasDraggedSinceMouseDown() || speed.isZero())
+    {
+        stopEdgeScroll();
+        return event;
+    }
+    const double now = juce::Time::getMillisecondCounterHiRes() / 1000.0;
+    if (!m_edgeRepeatActive)
+    {
+        m_edgeRepeatActive = true;
+        m_lastEdgeScrollTime = now;
+        beginDragAutoRepeat(1000 / 60);
+        return event;
+    }
+
+    const auto delta = DragEdgeScroll::advance(speed, now - m_lastEdgeScrollTime, m_edgeScrollConfig);
+    m_lastEdgeScrollTime = now;
+    const auto id = m_timeLine.getTimeLineID();
+    const auto range = m_editViewState.getVisibleBeatRange(id, getWidth());
+    const double oldStart = range.getStart().inBeats();
+    const double maximum = juce::jmax(0.0, m_editViewState.getEndScrollBeat() - range.getLength().inBeats());
+    const auto start = juce::jlimit(0.0, maximum, oldStart + delta.x * range.getLength().inBeats() / juce::jmax(1, getWidth()));
+    if (delta.x != 0 && start != oldStart)
+    {
+        if (!m_edgeFollowPause) m_edgeFollowPause.emplace(m_editViewState, id);
+        m_editViewState.setNewStartAndZoom(id, start);
+    }
+    const double actualY = m_verticalDragScroll ? m_verticalDragScroll(delta.y) : 0;
+    if ((delta.x != 0 || delta.y != 0) && start == oldStart && actualY == 0)
+        stopEdgeScroll();
+
+    // Vertical scrolling moves the source lane underneath the captured pointer.
+    return local.getEventRelativeTo(event.eventComponent);
+}
+
+void SongEditorView::stopEdgeScroll()
+{
+    if (std::exchange(m_edgeRepeatActive, false))
+        beginDragAutoRepeat(0);
+}
+
+void SongEditorView::globalFocusChanged(juce::Component* focused)
+{
+    if (focused != nullptr || (!m_dragState.isClipDrag() && !m_lassoComponent.active() && !m_cancelledClipPress))
+        return;
+    // A transfer between our own JUCE peers is not application deactivation.
+    for (int i = 0; i < juce::ComponentPeer::getNumPeers(); ++i)
+        if (juce::ComponentPeer::getPeer(i)->isFocused()) return;
+
+    if (m_clipSourceLane != nullptr)
+        m_clipSourceLane->discardClipPress();
+    m_cancelledClipPress.reset();
+    cancelDrag();
+}
+
+std::pair<TimelineSnapResolver, double> SongEditorView::clipGestureInput(double localX) const
+{
+    if (!isClipMove()) return {getMouseSnapResolver(), localX};
+    auto resolver = m_timeLine.getMouseSnapResolver(TimeLineComponent::MouseSpace::content);
+    if (resolver.valid())
+        localX += m_timeLine.getCurrentBeatRange().getStart().inBeats() / resolver.context().beatsPerPixel;
+    return {resolver, localX};
+}
+
 void SongEditorView::beginClipMouseGesture(double pointerX)
 {
     if (auto clip = m_dragState.draggedClip)
     {
         const auto position = m_dragState.draggedCollection ? m_dragState.draggedCollection->getPosition() : clip->getPosition();
         const auto edge = m_dragState.isRightEdge ? position.getEnd() : position.getStart();
-        m_dragState.originalEdgeBeat = getMouseSnapResolver().timeToBeat(edge.inSeconds());
-        m_dragState.mouseGesture.begin(m_dragState.originalEdgeBeat, pointerX, getMouseSnapResolver());
+        const auto [resolver, x] = clipGestureInput(pointerX);
+        m_dragState.originalEdgeBeat = resolver.timeToBeat(edge.inSeconds());
+        m_dragState.mouseGesture.begin(m_dragState.originalEdgeBeat, x, resolver);
     }
 }
 
@@ -515,8 +616,8 @@ ClipGestureLimits::Kind SongEditorView::clipGestureKind() const
 
 void SongEditorView::updateClipMouseGesture(double pointerX, bool bypass)
 {
-    const auto resolver = getMouseSnapResolver();
-    const auto candidate = m_dragState.mouseGesture.update(pointerX, resolver, bypass);
+    const auto [resolver, x] = clipGestureInput(pointerX);
+    const auto candidate = m_dragState.mouseGesture.update(x, resolver, bypass);
     const auto kind = clipGestureKind();
     const auto position = m_dragState.draggedCollection ? m_dragState.draggedCollection->getPosition() : m_dragState.draggedClip->getPosition();
     const auto sourceEdgeTime = ClipGestureLimits::edgeTime(position, kind);
@@ -737,7 +838,9 @@ void SongEditorView::updateLasso(const juce::MouseEvent &e)
 {
     if (!m_lassoComponent.active() || !m_selectionMouseInput.belongsToGesture(e)) return;
     m_selectionMouseInput.remember(e);
-    m_lassoComponent.update({m_timeLine.xToBeatPos(e.position.x).inBeats(), viewYToLane(e.position.y)});
+    const auto x = DragEdgeScroll::clampInteractionPosition(e.position.x, dragScrollWidth(), 0);
+    const auto y = DragEdgeScroll::clampInteractionPosition(e.position.y, getHeight(), 0);
+    m_lassoComponent.update({m_timeLine.xToBeatPos(x).inBeats(), viewYToLane(y)});
     if (m_isLassoStartedInAutomation) updateAutomationSelection(e.mods);
     else updateClipSelection(e.mods);
     repaint();
@@ -746,6 +849,8 @@ void SongEditorView::updateLasso(const juce::MouseEvent &e)
 void SongEditorView::stopLasso()
 {
     if (!m_lassoComponent.active()) return;
+    stopEdgeScroll();
+    m_edgeFollowPause.reset();
     m_lassoComponent.end();
     m_lassoOriginalSelection.clear();
     m_sharedOriginalSelection.clear();
@@ -818,6 +923,8 @@ void SongEditorView::cancelSelectionGestures(bool restore)
 {
     const bool lasso = m_lassoComponent.active(), range = m_timeRangeGesture.active();
     if (!lasso && !range) return;
+    stopEdgeScroll();
+    m_edgeFollowPause.reset();
     m_cancelledSelection.cancel(m_selectionMouseInput);
     m_lassoComponent.end();
     m_timeRangeGesture.end();
@@ -1401,13 +1508,41 @@ void SongEditorView::updateDrag(tracktion::TimePosition time, juce::Point<int> p
 
 void SongEditorView::endDrag()
 {
+    stopEdgeScroll();
+    m_edgeFollowPause.reset();
     // The input owner has committed the feasible preview. Completion is not
     // cancellation: do not restore selection or run a second range commit.
     cancelTimeRangeDrag();
     m_dragState.reset();
+    m_clipMoveSource.reset();
+    m_clipSourceLane = nullptr;
     for (auto* lane : m_trackLanes) lane->refreshCollections();
     m_isDragging = false;
     updateDragGhost(nullptr, {}, 0);
+}
+
+void SongEditorView::cancelHeldClipDrag()
+{
+    if (isClipMove() && m_clipMoveSource && m_clipMoveSource->isDragging()
+        && (m_edgeFollowPause || m_edgeRepeatActive))
+    {
+        // Take ownership before cancelDrag releases the scroll gesture's pause.
+        m_cancelledClipPress.emplace(m_editViewState, m_timeLine.getTimeLineID(), *m_clipMoveSource);
+    }
+    cancelDrag();
+}
+
+bool SongEditorView::isCancelledClipPress(const juce::MouseEvent& e) const
+{
+    return m_cancelledClipPress && m_cancelledClipPress->source == e.source
+        && m_cancelledClipPress->down == e.mouseDownTime;
+}
+
+bool SongEditorView::releaseCancelledClipPress(const juce::MouseEvent& e)
+{
+    if (!isCancelledClipPress(e)) return false;
+    m_cancelledClipPress.reset();
+    return true;
 }
 
 bool SongEditorView::keyPressed(const juce::KeyPress& key)
@@ -1416,7 +1551,8 @@ bool SongEditorView::keyPressed(const juce::KeyPress& key)
     for (auto *lane : m_trackLanes) gainActive |= lane->hasGainGesture();
     if (key.getKeyCode() == juce::KeyPress::escapeKey && (gainActive || m_dragState.isActive() || m_timeRangeGesture.active() || m_lassoComponent.active()))
     {
-        cancelDrag();
+        if (isClipMove()) cancelHeldClipDrag();
+        else cancelDrag();
         return true;
     }
     return false;

@@ -10,6 +10,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import time
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("cursor_fixture", ROOT / "tools/native-cursor-regression.py")
@@ -118,9 +119,9 @@ def run(args):
         s.x("mouseup", 1)
         moved = {"A": [8.0], "B": [10.0]}
         check("collapsed-folder-move", moved)
-        s.click(1495, 40)
+        s.click(1435, 40)
         check("move-single-undo", initial)
-        s.click(1560, 40)
+        s.click(1495, 40)
         check("move-single-redo", moved)
         s.click(910, 225)
         s.x("mousemove", 910, 225, "mousedown", 1)
@@ -132,9 +133,9 @@ def run(args):
         drag((910, 225), (1030, 225), "ctrl")
         copied = {"A": [8.0, 14.0], "B": [10.0, 16.0]}
         check("collapsed-folder-copy", copied)
-        s.click(1495, 40)
+        s.click(1435, 40)
         check("copy-single-undo", moved)
-        s.click(1560, 40)
+        s.click(1495, 40)
         check("copy-single-redo", copied)
         s.click(1030, 225)
         s.x("key", "ctrl+d")
@@ -143,22 +144,22 @@ def run(args):
         s.click(1150, 225)
         s.x("key", "Delete")
         check("collection-keyboard-delete", copied)
-        s.click(1495, 40)
+        s.click(1435, 40)
         check("delete-single-undo", duplicated)
-        s.click(1560, 40)
+        s.click(1495, 40)
         check("delete-single-redo", copied)
         # A folder lasso resolves to unique real clips, even while collapsed.
         s.click(878, 104)
         drag((995, 212), (1105, 239))
         s.x("key", "Delete")
         check("collapsed-folder-lasso-delete", moved)
-        s.click(1495, 40)
+        s.click(1435, 40)
         check("lasso-delete-single-undo", copied)
         s.click(1030, 225)
         s.x("key", "ctrl+a")
         drag((1030, 225), (1150, 225))
         check("expanded-multiselection-move", {"A": [14.0, 20.0], "B": [16.0, 22.0]})
-        s.click(1495, 40)
+        s.click(1435, 40)
         check("expanded-multiselection-undo", copied)
         s.click(1030, 225)
         s.x("key", "ctrl+a")
@@ -167,7 +168,7 @@ def run(args):
         s.x("keyup", "ctrl")
         s.x("key", "Delete")
         check("toggle-expanded-collection", {"A": [14.0], "B": [16.0]})
-        s.click(1495, 40)
+        s.click(1435, 40)
         check("toggle-delete-undo", copied)
         s.click(960, 104)  # Knife
         s.x("keydown", "shift")  # bypass snapping and split both overlapping clips at 11s
@@ -175,10 +176,28 @@ def run(args):
         s.x("keyup", "shift")
         split = {"A": [8.0, 11.0, 14.0], "B": [10.0, 11.0, 16.0]}
         check("collapsed-folder-knife", split)
-        s.click(1495, 40)
+        s.click(1435, 40)
         check("knife-single-undo", copied)
-        s.click(1560, 40)
+        s.click(1495, 40)
         check("knife-single-redo", split)
+        # All selected child clips must share the timer-driven horizontal delta;
+        # collection dragging never moves them to different child tracks.
+        s.click(837, 104)
+        s.click(910, 225)
+        s.x("key", "ctrl+a")
+        s.x("mousemove", 910, 225, "mousedown", 1)
+        s.x("mousemove", 1595, 225)
+        time.sleep(0.9)
+        check("edge-preview-only", split)
+        s.x("mouseup", 1)
+        after_edge = starts()
+        delta = after_edge["A"][0] - split["A"][0]
+        if delta < 45:
+            raise AssertionError("Collection did not move beyond the original viewport")
+        expected = {name: [value + delta for value in values] for name, values in split.items()}
+        check("collection-edge-scroll-commit", expected)
+        s.click(1435, 40)
+        check("collection-edge-scroll-single-undo", split)
         s.shell("screenshot 1600", "final.png")
     return 0
 

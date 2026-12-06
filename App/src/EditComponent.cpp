@@ -159,10 +159,12 @@ EditComponent::EditComponent(te::Edit &e, EditViewState &evs, ApplicationViewSta
     m_scrollbar_v.setAlwaysOnTop(true);
     m_scrollbar_v.setAutoHide(false);
     m_scrollbar_v.addListener(this);
-    m_trackListView.setTrackDragScrollHandler([this](double delta)
+    const auto scrollTracks = [this](double delta)
     {
-        return setVerticalScrollPosition(m_scrollbar_v.getCurrentRangeStart() + delta);
-    });
+        return delta == 0 ? 0.0 : setVerticalScrollPosition(m_scrollbar_v.getCurrentRangeStart() + delta);
+    };
+    m_trackListView.setTrackDragScrollHandler(scrollTracks);
+    m_songEditor.setVerticalDragScrollHandler(scrollTracks);
 
     m_scrollbar_h.setAlwaysOnTop(true);
     m_scrollbar_h.setAutoHide(false);
@@ -298,6 +300,8 @@ EditComponent::~EditComponent()
     finishPanGesture();
     m_trackListView.stopTrackDragAutoScroll();
     m_trackListView.setTrackDragScrollHandler({});
+    m_songEditor.stopEdgeScroll();
+    m_songEditor.setVerticalDragScrollHandler({});
     stopTimer();
     m_autoSaveThreadPool.removeAllJobs(true, 5000);
 
@@ -347,7 +351,7 @@ void EditComponent::mouseDown(const juce::MouseEvent &event)
                 {0.0, maximumBeat},
                 {m_scrollbar_v.getMinimumRangeLimit(), maximumY}))
         {
-            m_editViewState.setPositionFollowerSuspended(m_timeLine.getTimeLineID(), true);
+            m_panFollowPause.emplace(m_editViewState, m_timeLine.getTimeLineID());
             m_panInput.remember(event);
             m_panCursorComponent = eventComponent;
             m_cursorBeforePan = eventComponent->getMouseCursor();
@@ -406,14 +410,12 @@ bool EditComponent::isArrangementPanTarget(const juce::Component* component) con
 
 void EditComponent::finishPanGesture()
 {
-    const bool wasActive = m_panGesture.active();
     if (m_panCursorComponent != nullptr)
         m_panCursorComponent->setMouseCursor(m_cursorBeforePan);
     m_panCursorComponent = nullptr;
     m_panGesture.cancel();
     m_panInput.reset();
-    if (wasActive)
-        m_editViewState.setPositionFollowerSuspended(m_timeLine.getTimeLineID(), false);
+    m_panFollowPause.reset();
 }
 
 void EditComponent::paint(juce::Graphics &g)

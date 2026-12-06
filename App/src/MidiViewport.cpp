@@ -70,10 +70,12 @@ MidiViewport::MidiViewport(EditViewState &evs, tracktion_engine::Track::Ptr trac
     // Register as listener for ValueTree changes to invalidate clip cache when needed
     if (m_track != nullptr)
         m_track->state.addListener(this);
+    juce::Desktop::getInstance().addFocusChangeListener(this);
 }
 
 MidiViewport::~MidiViewport()
 {
+    juce::Desktop::getInstance().removeFocusChangeListener(this);
     finishPanGesture();
     stopGuideNotes();
     stopAutoScroll();
@@ -84,6 +86,19 @@ MidiViewport::~MidiViewport()
 
     if (m_track != nullptr)
         m_track->state.removeListener(this);
+}
+
+void MidiViewport::globalFocusChanged(juce::Component* focused)
+{
+    if (focused != nullptr || !m_lassoComponent.active())
+        return;
+    // Internal focus transfers, including other JUCE peers, are not deactivation.
+    for (int i = 0; i < juce::ComponentPeer::getNumPeers(); ++i)
+        if (juce::ComponentPeer::getPeer(i)->isFocused()) return;
+
+    // isDragging() may remain true after external focus loss. Cancel through the
+    // shared grid/velocity owner so selection, FollowPause and input end together.
+    cancelSelectionGesture();
 }
 
 void MidiViewport::changeListenerCallback(juce::ChangeBroadcaster *source)
@@ -466,7 +481,7 @@ bool MidiViewport::beginPanGesture(const juce::MouseEvent& event)
             {0.0, maximumKey}))
         return false;
 
-    m_evs.setPositionFollowerSuspended(timelineID, true);
+    m_panFollowPause.emplace(m_evs, timelineID);
     m_panInput.remember(event);
     m_cursorBeforePan = getMouseCursor();
     setMouseCursor(juce::MouseCursor::DraggingHandCursor);
@@ -480,7 +495,7 @@ void MidiViewport::finishPanGesture()
     m_panInput.reset();
     if (wasActive)
     {
-        m_evs.setPositionFollowerSuspended(m_timeLine.getTimeLineID(), false);
+        m_panFollowPause.reset();
         setMouseCursor(m_cursorBeforePan);
         updateToolCursor();
     }
@@ -954,13 +969,19 @@ void MidiViewport::updateLasso(const juce::MouseEvent &e)
         return;
     m_mouseInput.remember(e);
     m_lassoComponent.setViewBounds(m_lassoSource.component->getLocalBounds());
-    m_lassoComponent.update(m_lassoSource.toContent(e.position));
+    const juce::Point<float> position{
+        float(DragEdgeScroll::clampInteractionPosition(e.position.x, m_lassoSource.component->getWidth(), 0)),
+        float(DragEdgeScroll::clampInteractionPosition(e.position.y, m_lassoSource.component->getHeight(), 0))};
+    m_lassoComponent.update(m_lassoSource.toContent(position));
     updateLassoSelection(e.mods);
+    updateAutoScrollTimer(e);
     m_lassoSource.component->repaint();
 }
 
 void MidiViewport::stopLasso()
 {
+    stopAutoScroll();
+    m_lassoFollowPause.reset();
     m_lassoComponent.end();
     clearLassoSource();
     m_pressInput.reset();
@@ -1000,6 +1021,8 @@ void MidiViewport::stopTimeRangeSelection()
 bool MidiViewport::cancelSelectionGesture(bool restore)
 {
     if (!m_lassoComponent.active() && !m_timeRangeGesture.active()) return false;
+    stopAutoScroll();
+    m_lassoFollowPause.reset();
     m_lassoComponent.end();
     clearLassoSource();
     m_timeRangeGesture.end();
@@ -1477,14 +1500,17 @@ juce::MouseEvent MidiViewport::constrainNoteDragEvent(const juce::MouseEvent& ev
 void MidiViewport::updateAutoScrollTimer(const juce::MouseEvent& event)
 {
     auto* pointer = dynamic_cast<PointerTool*>(m_currentTool.get());
-    if (pointer == nullptr || !pointer->isDragging())
+    const bool lasso = m_lassoComponent.active() && m_lassoSource.component;
+    if ((!lasso && (pointer == nullptr || !pointer->isDragging()))
+        || (lasso && !event.mouseWasDraggedSinceMouseDown()))
     {
         stopAutoScroll();
         return;
     }
 
-    const auto speed = DragEdgeScroll::velocity(event.position.x, event.position.y, getWidth(), getHeight(),
-                                                {true, pointer->isMovingNotes()}, m_autoScrollConfig);
+    auto& source = lasso ? *m_lassoSource.component : static_cast<juce::Component&>(*this);
+    const auto speed = DragEdgeScroll::velocity(event.position.x, event.position.y, source.getWidth(), source.getHeight(),
+        {true, lasso ? ownsLasso(*this) : pointer->isMovingNotes()}, m_autoScrollConfig);
     if (speed.isZero())
     {
         stopAutoScroll();
@@ -1506,6 +1532,50 @@ void MidiViewport::stopAutoScroll()
 
 void MidiViewport::performAutoScroll()
 {
+    if (m_lassoComponent.active())
+    {
+        auto* source = m_lassoSource.component.getComponent();
+        if (!source || !source->isShowing())
+        {
+            cancelSelectionGesture(false);
+            return;
+        }
+        auto event = m_mouseInput.forContext(*source, juce::ModifierKeys::getCurrentModifiers());
+        if (!event || !event->source.isDragging())
+        {
+            cancelSelectionGesture();
+            return;
+        }
+        const auto speed = DragEdgeScroll::velocity(event->position.x, event->position.y,
+            source->getWidth(), source->getHeight(), {true, ownsLasso(*this)}, m_autoScrollConfig);
+        const double now = juce::Time::getMillisecondCounterHiRes() / 1000.0;
+        const auto delta = DragEdgeScroll::advance(speed, now - m_lastAutoScrollTime, m_autoScrollConfig);
+        m_lastAutoScrollTime = now;
+        const auto id = m_timeLine.getTimeLineID();
+        const auto range = m_evs.getVisibleBeatRange(id, getWidth());
+        const double oldStart = range.getStart().inBeats();
+        const double oldKey = getStartKey();
+        const double maximum = juce::jmax(0.0, m_evs.getEndScrollBeat() - range.getLength().inBeats());
+        const auto start = juce::jlimit(0.0, maximum, oldStart + delta.x * range.getLength().inBeats() / juce::jmax(1, getWidth()));
+        if (delta.x != 0 && start != oldStart)
+        {
+            if (!m_lassoFollowPause) m_lassoFollowPause.emplace(m_evs, id);
+            m_evs.setNewStartAndZoom(id, start);
+        }
+        if (ownsLasso(*this) && getKeyWidth() > 0)
+        {
+            const double maxKey = juce::jmax(0.0, 128.0 - getHeight() / getKeyWidth());
+            m_evs.setYScroll(id, juce::jlimit(0.0, maxKey, oldKey - delta.y / getKeyWidth()));
+        }
+        if (speed.isZero() || (m_evs.getVisibleBeatRange(id, getWidth()).getStart().inBeats() == oldStart
+                              && getStartKey() == oldKey))
+        {
+            stopAutoScroll();
+            return;
+        }
+        updateLasso(*event);
+        return;
+    }
     auto* pointer = dynamic_cast<PointerTool*>(m_currentTool.get());
     auto event = m_mouseInput.forContext(*this, juce::ModifierKeys::getCurrentModifiers());
     if (pointer == nullptr || !pointer->isDragging() || !event)

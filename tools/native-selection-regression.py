@@ -45,12 +45,18 @@ def run(args, output):
             print(name + ": PASS", flush=True)
             return data
 
+        gesture_view = None
+
         def drag(start, end):
+            nonlocal gesture_view
+            gesture_view = s.midi_view() if start[1] >= 700 else None
             s.x("mousemove", *start, "mousedown", 1)
             s.x("mousemove", *end)
 
         def release():
             s.x("mouseup", 1)
+            if gesture_view is not None:
+                s.restore_midi_view(gesture_view)
 
         s.click(748, 624)  # Pointer: original down point must survive the drag threshold.
         drag((490, 808), (510, 842))
