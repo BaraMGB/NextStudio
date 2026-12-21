@@ -12,6 +12,7 @@ The current suites are:
 
 | CTest name | Executable/production area | Test source |
 |---|---|---|
+| `MidiFileIO` | MIDI file parsing, overwrite, map, project state, undo and actual SMF output | `App/tests/MidiFileTests.cpp` |
 | `PositionDisplayHelpers` | position parsing and formatting | `App/tests/PositionDisplayTests.cpp` |
 | `PluginChainLayout` | rack scroll limits and reorder destination indices | `App/tests/PluginChainLayoutTests.cpp` |
 | `SplitterCollapseController` | lower-range splitter/collapse layout boundaries | `App/tests/SplitterCollapseControllerTests.cpp` |
@@ -62,6 +63,18 @@ xvfb-run -a -s '-screen 0 1600x1000x24' python3 tools/native-folder-collection-r
 ```
 
 The fixture requires Linux/X11, Xvfb, Node.js, Python 3.10+, `xdotool`, libX11 and libXfixes. It starts an isolated MCP workspace and creates the folder hierarchy through real header drags. Screenshots, model snapshots, checks and the binary hash go into the new output directory. `--appearance` additionally switches the isolated application's built-in Dark/Light presets through Settings and captures expanded, collapsed, hovered, selected and drag-preview states without committing the preview. Visually inspect these images; they are not pixel-baseline assertions. This covers a two-MIDI-track folder at 100% scale, not physical audio output, other platforms or native fractional scaling. Nested folders and persistence have model coverage; visually review dense, mixed audio/MIDI and deeply nested projects separately.
+
+## MIDI file validation
+
+`MidiFileIO` runs in `ClipOverwriteCommandTests --midi-files` and uses real JUCE SMFs and Tracktion edits. It covers invalid input, selection, channel merging, existing/new tracks, overwrite, map changes, rollback, undo/redo, project XML reload, type 0 and 1 export, note timing, orphan note-offs next to existing clips, transport restoration after map changes and failed imports, CC, pitch bend, simultaneous bank/program ordering across loop repetitions and offsets. For the import path through the Linux UI, run in a private display with the native cursor dependencies plus GTK3, PyGObject and Pillow:
+
+```bash
+xvfb-run -a -s '-screen 0 1600x1000x24' python3 tools/native-midi-file-regression.py --output /tmp/nextstudio-midi-drop-test
+```
+
+Use a new output directory. The fixture drags a generated file from Home to an instrument track, then from a separate GTK source to empty space. It tests a native URI list and two text-first drags (file URI and absolute path). It verifies the requested MIME type at the source and checks each newly created track and note through MCP. A second session drops a two-part file onto a populated instrument track. It checks cancel, deselection with Enter and button confirmation, independent clip lengths, the first move without reselecting, Ctrl-drag copy, and single-step undo/redo after asynchronous sorting. The existing clip and its note must remain unchanged throughout.
+
+The scale cases set **Settings → General → Scaling Factor** to 1.00, 1.25 and 1.50 and position the window at (0, 0) and (130, 70) on a single X11 display. A file drop on the first of two instrument lanes must create exactly one clip on that lane at bar 5 (8 seconds at 120 BPM) without adding a track. The fixture retains preview/dialog screenshots and checks model positions, not just dialog visibility. It does not cover mixed-DPI displays, Wayland compositors, Windows or macOS file managers, save choosers or overwrite confirmation. For manual acceptance, also check Shift drop placement, multi-part selection/cancel, optional project map changes and all three export entry points in [MIDI files](../user/midi-files.md).
 
 ## Audio import and waveform refresh
 

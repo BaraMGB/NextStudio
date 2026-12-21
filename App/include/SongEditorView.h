@@ -36,10 +36,14 @@ along with this program.  If not, see https://www.gnu.org/licenses/.
 #include "Utilities.h"
 #include <utility>
 
+namespace MidiFiles { struct Song; }
+
 class SongEditorView
     : public juce::Component
     , public juce::ChangeListener
     , public juce::DragAndDropTarget
+    , public juce::FileDragAndDropTarget
+    , public juce::TextDragAndDropTarget
     , private juce::FocusChangeListener
 {
 public:
@@ -84,6 +88,14 @@ public:
     void itemDragMove(const SourceDetails &dragSourceDetails) override;
     void itemDragExit(const SourceDetails &dragSourceDetails) override;
     void itemDropped(const SourceDetails &dragSourceDetails) override;
+    bool isInterestedInFileDrag(const juce::StringArray &) override;
+    void fileDragMove(const juce::StringArray &, int, int) override;
+    void fileDragExit(const juce::StringArray &) override;
+    void filesDropped(const juce::StringArray &, int, int) override;
+    bool isInterestedInTextDrag(const juce::String &) override;
+    void textDragMove(const juce::String &, int, int) override;
+    void textDragExit(const juce::String &) override;
+    void textDropped(const juce::String &, int, int) override;
     bool shouldDrawDragImageWhenOver() override { return false; };
 
     void startLasso(const juce::MouseEvent &e, bool fromAutomation);
@@ -305,7 +317,17 @@ private:
     int m_draggedVerticalOffset{0};
 
     DragFileItemInfo m_dragItemRect;
-    std::optional<SourceDetails> m_lastFileDrag;
+    struct FileDrag
+    {
+        juce::File file;
+        juce::Point<int> position;
+        std::shared_ptr<MidiFiles::Song> midi;
+        juce::String error;
+    };
+    std::optional<FileDrag> m_lastFileDrag;
+    void previewFile(const juce::File &, juce::Point<int>);
+    void dropFile(const juce::File &, juce::Point<int>);
+    void clearFileDrag();
 
     te::Track::Ptr m_hoveredTrack{nullptr};
     tracktion::TimePosition m_timeAtMouseCursor;

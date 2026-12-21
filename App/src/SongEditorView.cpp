@@ -24,6 +24,7 @@ along with this program.  If not, see https://www.gnu.org/licenses/.
 #include "ClipGestureLimits.h"
 #include "Browser_Base.h"
 #include "ClipOverwriteCommand.h"
+#include "MidiFiles.h"
 #include "FolderCollectionDrawing.h"
 #include "TimeUtils.h"
 #include "Utilities.h"
@@ -279,7 +280,7 @@ bool SongEditorView::isInterestedInDragSource(const SourceDetails &dragSourceDet
 
         if (f.existsAsFile())
         {
-            if (f.getFileName().endsWith("tracktion_edit"))
+            if (MidiFiles::accepts(f) || f.getFileName().endsWith("tracktion_edit"))
                 return true;
 
             auto af = te::AudioFile(m_editViewState.m_edit.engine, f);
@@ -303,9 +304,7 @@ void SongEditorView::refreshMouseSnapContext()
     }
     if (m_lastFileDrag)
     {
-        auto details = *m_lastFileDrag;
-        details.localPosition = getMouseXYRelative();
-        itemDragMove(details);
+        previewFile(m_lastFileDrag->file, getMouseXYRelative());
     }
 }
 
@@ -318,42 +317,116 @@ void SongEditorView::modifierKeysChanged(const juce::ModifierKeys& modifiers)
     }
     if (m_lastFileDrag)
     {
-        const auto details = *m_lastFileDrag;
-        itemDragMove(details);
+        previewFile(m_lastFileDrag->file, m_lastFileDrag->position);
     }
     juce::Component::modifierKeysChanged(modifiers);
 }
 
-void SongEditorView::itemDragEnter(const SourceDetails &dragSourceDetails) { m_lastFileDrag.emplace(dragSourceDetails); }
-
-void SongEditorView::itemDragMove(const SourceDetails &dragSourceDetails)
+namespace
 {
-    m_lastFileDrag.emplace(dragSourceDetails);
+juce::File browserFile(const juce::DragAndDropTarget::SourceDetails &details)
+{
+    if (auto *tree = dynamic_cast<juce::FileTreeComponent *>(details.sourceComponent.get()))
+        return tree->getSelectedFile();
+    if (auto *browser = dynamic_cast<BrowserListBox *>(details.sourceComponent.get()))
+        return browser->getSelectedFile();
+    return {};
+}
+} // namespace
+
+void SongEditorView::itemDragEnter(const SourceDetails &details) { itemDragMove(details); }
+void SongEditorView::itemDragMove(const SourceDetails &details) { previewFile(browserFile(details), details.localPosition); }
+void SongEditorView::itemDragExit(const SourceDetails &) { clearFileDrag(); }
+void SongEditorView::itemDropped(const SourceDetails &details) { dropFile(browserFile(details), details.localPosition); }
+
+bool SongEditorView::isInterestedInFileDrag(const juce::StringArray &files)
+{
+    return files.size() == 1 && MidiFiles::accepts(juce::File(files[0]));
+}
+
+void SongEditorView::fileDragMove(const juce::StringArray &files, int x, int y)
+{
+    if (isInterestedInFileDrag(files))
+        previewFile(juce::File(files[0]), {x, y});
+}
+
+void SongEditorView::fileDragExit(const juce::StringArray &) { clearFileDrag(); }
+
+void SongEditorView::filesDropped(const juce::StringArray &files, int x, int y)
+{
+    if (isInterestedInFileDrag(files))
+        dropFile(juce::File(files[0]), {x, y});
+}
+
+// File managers may offer text/plain before text/uri-list. JUCE dispatches only one.
+bool SongEditorView::isInterestedInTextDrag(const juce::String &text)
+{
+    return MidiFiles::fromDropText(text) != juce::File();
+}
+
+void SongEditorView::textDragMove(const juce::String &text, int x, int y)
+{
+    if (auto file = MidiFiles::fromDropText(text); file != juce::File())
+        previewFile(file, {x, y});
+    else
+        clearFileDrag();
+}
+
+void SongEditorView::textDragExit(const juce::String &) { clearFileDrag(); }
+
+void SongEditorView::textDropped(const juce::String &text, int x, int y)
+{
+    if (auto file = MidiFiles::fromDropText(text); file != juce::File())
+        dropFile(file, {x, y});
+    else
+        clearFileDrag();
+}
+
+void SongEditorView::previewFile(const juce::File &f, juce::Point<int> pos)
+{
+    if (!m_lastFileDrag || m_lastFileDrag->file != f)
+    {
+        m_lastFileDrag = FileDrag{f, pos, {}, {}};
+        if (MidiFiles::accepts(f))
+        {
+            auto &drag = *m_lastFileDrag;
+            drag.midi = std::make_shared<MidiFiles::Song>();
+            drag.error = MidiFiles::read(f, *drag.midi).getErrorMessage();
+        }
+    }
+    m_lastFileDrag->position = pos;
     clearMouseFeedback();
-    auto pos = dragSourceDetails.localPosition;
     bool isShiftDown = juce::ModifierKeys::getCurrentModifiers().isShiftDown();
     auto dropTime = isShiftDown ? xtoTime(pos.x) : snapTimeForMouse(xtoTime(pos.x));
     dropTime = std::max(tracktion::TimePosition(), dropTime);
 
-    auto f = juce::File();
-    if (auto fileTreeComp = dynamic_cast<juce::FileTreeComponent *>(dragSourceDetails.sourceComponent.get()))
-        f = fileTreeComp->getSelectedFile();
-    else if (auto fileBrowser = dynamic_cast<BrowserListBox *>(dragSourceDetails.sourceComponent.get()))
-        f = fileBrowser->getSelectedFile();
-
     m_dragItemRect.valid = false;
-
-    if (!f.exists())
+    if (!f.existsAsFile())
     {
-        repaint();
+        clearFileDrag();
         return;
     }
 
     auto targetTrack = getTrackAt(pos.y);
-
-    // Calculate drag rect dimensions
-    te::AudioFile audioFile(m_editViewState.m_edit.engine, f);
-    const auto pixels = timeRangeToX({dropTime, dropTime + tracktion::TimeDuration::fromSeconds(audioFile.getLength())});
+    const auto &midi = m_lastFileDrag->midi;
+    auto &ts = m_editViewState.m_edit.tempoSequence;
+    auto end = dropTime;
+    if (midi)
+    {
+        auto cursor = te::createPosition(ts);
+        cursor.set(dropTime);
+        // Only the first part can overwrite the hovered track by default.
+        if (!midi->parts.empty())
+            cursor.setPPQTime(cursor.getPPQTime() + midi->parts.front().endQuarter);
+        end = ts.toTime(cursor.getBeats());
+    }
+    else
+    {
+        te::AudioFile audioFile(m_editViewState.m_edit.engine, f);
+        if (audioFile.isValid())
+            end = dropTime + tracktion::TimeDuration::fromSeconds(audioFile.getLength());
+    }
+    const auto pixels = timeRangeToX({dropTime, end});
     const auto x = pixels.getStart();
     const auto w = pixels.getLength();
     float y = 0.0f;
@@ -370,7 +443,7 @@ void SongEditorView::itemDragMove(const SourceDetails &dragSourceDetails)
 
         if (auto at = dynamic_cast<te::AudioTrack *>(targetTrack.get()))
         {
-            if (!at->state.getProperty(IDs::isMidiTrack))
+            if (!at->isFrozen(te::Track::anyFreeze) && EngineHelpers::isMidiTrack(*at) == (midi != nullptr))
             {
                 m_dragItemRect.valid = true;
                 m_dragItemRect.colour = targetTrack->getColour();
@@ -395,16 +468,17 @@ void SongEditorView::itemDragMove(const SourceDetails &dragSourceDetails)
         m_dragItemRect.colour = m_editViewState.m_applicationState.getPrimeColour();
     }
 
+    m_dragItemRect.valid &= end > dropTime && m_lastFileDrag->error.isEmpty();
     const auto resolver = getMouseSnapResolver();
     setMouseFeedback(resolver.resolveForMouse(resolver.timeToBeat(xtoTime(pos.x).inSeconds()), isShiftDown)
-        .withEffectiveBeat(resolver.timeToBeat(dropTime.inSeconds()), m_dragItemRect.valid && audioFile.isValid()),
+        .withEffectiveBeat(resolver.timeToBeat(dropTime.inSeconds()), m_dragItemRect.valid),
         m_dragItemRect.drawRect.getVerticalRange(), m_dragItemRect.drawRect.getCentreY(),
         [safe = juce::Component::SafePointer<SongEditorView>(this)]
         { if (safe) safe->refreshMouseSnapContext(); });
     repaint();
 }
 
-void SongEditorView::itemDragExit(const SourceDetails &dragSourceDetails)
+void SongEditorView::clearFileDrag()
 {
     m_lastFileDrag.reset();
     m_dragItemRect.visible = false;
@@ -412,41 +486,28 @@ void SongEditorView::itemDragExit(const SourceDetails &dragSourceDetails)
     repaint();
 }
 
-void SongEditorView::itemDropped(const SourceDetails &dragSourceDetails)
+void SongEditorView::dropFile(const juce::File &file, juce::Point<int> pos)
 {
-    m_lastFileDrag.reset();
-    auto pos = dragSourceDetails.localPosition;
-    bool isShiftDown = juce::ModifierKeys::getCurrentModifiers().isShiftDown();
-    auto dropTime = isShiftDown ? xtoTime(pos.x) : snapTimeForMouse(xtoTime(pos.x));
-    dropTime = std::max(tracktion::TimePosition(), dropTime);
-    auto f = juce::File();
+    previewFile(file, pos);
+    if (!m_lastFileDrag)
+        return;
+    const auto drag = std::move(*m_lastFileDrag);
+    const bool valid = m_dragItemRect.valid;
+    clearFileDrag();
+    if (drag.error.isNotEmpty())
+        juce::AlertWindow::showMessageBoxAsync(juce::AlertWindow::WarningIcon, "Import MIDI", drag.error);
+    if (!valid)
+        return;
 
-    if (auto fileTreeComp = dynamic_cast<juce::FileTreeComponent *>(dragSourceDetails.sourceComponent.get()))
-        f = fileTreeComp->getSelectedFile();
-    else if (auto fileBrowser = dynamic_cast<BrowserListBox *>(dragSourceDetails.sourceComponent.get()))
-        f = fileBrowser->getSelectedFile();
-
-    if (f.exists())
-    {
-        if (auto targetTrack = getTrackAt(pos.y))
-        {
-            if (auto at = dynamic_cast<te::AudioTrack *>(targetTrack.get()))
-            {
-                if (!at->state.getProperty(IDs::isMidiTrack))
-                {
-                    te::AudioFile audioFile(m_editViewState.m_edit.engine, f);
-                    addWaveFileToTrack(audioFile, dropTime.inSeconds(), at);
-                }
-            }
-        }
-        else
-        {
-            EngineHelpers::loadAudioFileOnNewTrack(m_editViewState, f, m_editViewState.m_applicationState.getRandomTrackColour(), dropTime.inSeconds());
-        }
-    }
-    m_dragItemRect.visible = false;
-    clearMouseFeedback();
-    repaint();
+    const bool shift = juce::ModifierKeys::getCurrentModifiers().isShiftDown();
+    const auto time = std::max(tracktion::TimePosition(), shift ? xtoTime(pos.x) : snapTimeForMouse(xtoTime(pos.x)));
+    auto *track = dynamic_cast<te::AudioTrack *>(getTrackAt(pos.y).get());
+    if (drag.midi)
+        MidiFiles::showImport(*this, m_editViewState, drag.midi, m_editViewState.m_edit.tempoSequence.toBeats(time), track);
+    else if (track != nullptr)
+        addWaveFileToTrack(te::AudioFile(m_editViewState.m_edit.engine, file), time.inSeconds(), track);
+    else
+        EngineHelpers::loadAudioFileOnNewTrack(m_editViewState, file, m_editViewState.m_applicationState.getRandomTrackColour(), time.inSeconds());
 }
 
 void SongEditorView::addWaveFileToTrack(te::AudioFile audioFile, double dropTime, te::AudioTrack::Ptr track) const

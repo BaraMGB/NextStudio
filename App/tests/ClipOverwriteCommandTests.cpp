@@ -727,8 +727,12 @@ void testUndoRedoIsAtomic()
 
 } // namespace
 
-int main()
+int runMidiFileTests();
+
+int main(int argc, char **argv)
 {
+    if (argc == 2 && juce::String(argv[1]) == "--midi-files")
+        return runMidiFileTests();
     juce::ScopedJuceInitialiser_GUI juceInitialiser;
     testInsertSplitsVictim();
     testMoveKeepsIdentityAndTrimsDestination();

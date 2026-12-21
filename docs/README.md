@@ -18,6 +18,7 @@ Current references describe the repository revision containing them. Historical 
 
 - [Getting started](user/getting-started.md) — first launch, projects, basic track workflow and settings.
 - [Piano Roll](user/piano-roll.md) — note editing, tools, velocity and navigation.
+- [MIDI files](user/midi-files.md) — import, part selection, timing and MIDI export.
 - [Peak Limiter](user/peak-limiter.md) — controls, metering, suggested settings and limitations.
 
 ## UI reference

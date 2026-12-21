@@ -27,6 +27,7 @@ along with this program.  If not, see https://www.gnu.org/licenses/.
 #include "PluginInsertFeedback.h"
 #include "EditViewState.h"
 #include "MidiInputRouting.h"
+#include "MidiFiles.h"
 #include "TrackInsertion.h"
 #include "TrackLaneComponent.h"
 #include "Utilities.h"
@@ -602,6 +603,8 @@ void TrackHeaderComponent::showPopupMenu(tracktion_engine::Track *at)
     if (deleteIcon)
         deleteIcon->replaceColour(iconSourceColour, textColour);
 
+    if (isMidiTrack && m_track->isAudioTrack())
+        m.addItem(2002, "Export Track as MIDI...");
     m.addItem(2001, "Rename Track", true, false, std::move(pencilIcon));
     m.addItem(2000, "Delete Track", true, false, std::move(deleteIcon));
     m.addSeparator();
@@ -730,6 +733,11 @@ void TrackHeaderComponent::showPopupMenu(tracktion_engine::Track *at)
     else if (result == 2000)
     {
         deleteTrackFromEdit();
+    }
+    else if (result == 2002)
+    {
+        if (auto *track = dynamic_cast<te::AudioTrack *>(m_track.get()))
+            MidiFiles::chooseExport(*this, m_editViewState, track);
     }
     else if (result == 2001)
     {

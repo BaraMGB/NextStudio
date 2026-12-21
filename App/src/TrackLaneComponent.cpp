@@ -21,6 +21,7 @@ along with this program.  If not, see https://www.gnu.org/licenses/.
 
 #include "TrackLaneComponent.h"
 #include "ClipContextActions.h"
+#include "MidiFiles.h"
 #include "ClipOverwriteCommand.h"
 #include "FolderCollectionDrawing.h"
 #include "SongEditorView.h"
@@ -1022,6 +1023,8 @@ void TrackLaneComponent::showClipMenu(te::Clip::Ptr clip, juce::Point<int> scree
     juce::PopupMenu menu;
     if (waveClip != nullptr)
         menu.addItem(saveAs, "Save As...");
+    else if (clip->isMidi())
+        menu.addItem(saveAs, "Save MIDI Clip As...");
     menu.addItem(renderToNewTrack, "Render to New Track");
     menu.addSeparator();
     menu.addItem(rename, "Rename Clip...");
@@ -1087,6 +1090,13 @@ void TrackLaneComponent::showClipMenu(te::Clip::Ptr clip, juce::Point<int> scree
         if (result == deleteClip)
         {
             (void) ClipContextActions::deleteClip(safeThis->m_editViewState.m_edit, clip);
+            return;
+        }
+
+        if (result == saveAs && clip->isMidi())
+        {
+            if (auto *midi = dynamic_cast<te::MidiClip *>(clip.get()))
+                MidiFiles::chooseExport(*safeThis, safeThis->m_editViewState, nullptr, midi);
             return;
         }
 

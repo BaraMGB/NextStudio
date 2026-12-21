@@ -464,7 +464,8 @@ Result applyOverwrite(te::Edit &edit, te::SelectionManager &selectionManager,
 
     const auto selectedBefore = getSelectedClipIDs(selectionManager);
     auto &undoManager = edit.getUndoManager();
-    undoManager.beginNewTransaction(options.undoName);
+    if (!options.joinCurrentTransaction)
+        undoManager.beginNewTransaction(options.undoName);
 
     te::Edit::UndoTransactionInhibitor undoInhibitor(edit);
     auto graphInhibitor = std::make_unique<te::TransportControl::ReallocationInhibitor>(

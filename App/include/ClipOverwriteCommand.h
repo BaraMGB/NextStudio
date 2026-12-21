@@ -62,6 +62,8 @@ struct Options
     std::vector<SourceRemoval> sourceRemovals;
     std::vector<DestinationRemoval> destinationRemovals;
     std::function<bool()> additionalEdit;
+    // Include preparatory edits (e.g. creating import tracks) in the same rollback and undo.
+    bool joinCurrentTransaction = false;
 };
 
 struct Result

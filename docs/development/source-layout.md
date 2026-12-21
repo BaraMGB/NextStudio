@@ -5,6 +5,7 @@
 ```text
 NextStudio/
 ├── App/
+│   ├── cmake/            platform build adaptations
 │   ├── include/          C++ headers
 │   ├── src/              C++ implementations
 │   ├── tests/            console/unit tests
@@ -193,6 +194,12 @@ Application `.cpp` files are globbed from `App/src/*.cpp` during configuration. 
 Headers are not explicitly listed in the application target. They are resolved through `target_include_directories(${TargetName} PRIVATE include)`.
 
 Test targets list their sources explicitly. New tests require a CMake edit. For example, `PluginChainLayoutTests` and `EffectEditorLayoutTests` directly exercise header-only layout calculations without constructing the full GUI or Tracktion engine.
+
+### Linux external drop coordinates
+
+[LinuxXdnd.cmake](../../App/cmake/LinuxXdnd.cmake) generates a build-local copy of the JUCE GUI translation unit for Linux targets. The pinned JUCE X11 drag handler converts physical root coordinates to display-logical coordinates, then applies the application scale again when mapping to the target window. Use the same physical-screen conversion as JUCE's pointer path before peer-local hit testing. Correcting coordinates in the Song Editor would be too late: JUCE may already have rejected the drop or chosen another component.
+
+The submodule is not edited. CMake watches both source inputs and fails configuration if the expected source or inclusion point changes. On a JUCE update, check whether the upstream Xdnd code already handles the global scale, remove the adaptation if redundant, and run [MIDI file validation](testing.md#midi-file-validation). Internal JUCE component drags and non-Linux targets do not use this correction.
 
 ## Resources
 

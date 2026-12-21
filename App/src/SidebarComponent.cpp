@@ -23,6 +23,7 @@ along with this program.  If not, see https://www.gnu.org/licenses/.
 #include "BinaryData.h"
 #include "MainComponent.h"
 #include "RenderDialog.h"
+#include "MidiFiles.h"
 #include "ThemePresetModel.h"
 #include "EditViewState.h"
 #include "Utilities.h"
@@ -55,7 +56,9 @@ SidebarComponent::SidebarComponent(EditViewState &evs, juce::ApplicationCommandM
 
     const auto previewSelection = [this](const juce::File &file)
     {
-        if (m_samplePreview.setFile(file))
+        if (MidiFiles::accepts(file))
+            m_samplePreview.stop();
+        else if (m_samplePreview.setFile(file))
         {
             m_samplePreview.rewind();
             m_samplePreview.play();

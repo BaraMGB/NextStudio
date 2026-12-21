@@ -1,6 +1,6 @@
 # NextStudio open-work queue
 
-Synced from [GitHub issues](https://github.com/BaraMGB/NextStudio/issues) on 2026-12-06: **10 open issues**. Entries are grouped by milestone; the execution order below defines implementation priority.
+Synced from [GitHub issues](https://github.com/BaraMGB/NextStudio/issues) on 2026-12-22: **10 open issues**. Entries are grouped by milestone; the execution order below defines implementation priority.
 
 GitHub issues are tracker entries for reported work and status only. Solution proposals, review, validation and acceptance take place directly in the active Pi Agent conversation. Refresh issue/milestone state before starting a batch. Follow the [mandatory contribution workflow](docs/development/contributing.md) and [documentation maintenance schema](docs/development/documentation-policy.md).
 
@@ -49,6 +49,7 @@ Work in small, separately validated batches. Bugs in existing behavior precede n
 
 ## History
 
+- [#117](https://github.com/BaraMGB/NextStudio/issues/117) ([MIDI file import and export](docs/user/midi-files.md)) was completed and accepted on 2026-12-22.
 - The [native MCP server migration](docs/archive/changes/native-mcp-server.md) passed manual maintainer acceptance on 2026-12-06.
 
 - [#100](https://github.com/BaraMGB/NextStudio/issues/100) (clip move/copy edge scrolling) and [#97](https://github.com/BaraMGB/NextStudio/issues/97) (object lasso edge scrolling) were completed and accepted on 2026-12-06 and are no longer part of the open-work queue. Current behavior and coverage limits are documented in [Song Editor](docs/components/song-editor.md#clip-and-lasso-edge-scrolling), [Piano Roll](docs/components/piano-roll-editor.md) and [Testing](docs/development/testing.md#editing-edge-scroll-validation).

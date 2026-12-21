@@ -24,6 +24,7 @@ along with this program.  If not, see https://www.gnu.org/licenses/.
 #include "ApplicationViewState.h"
 #include "EditViewState.h"
 #include "Utilities.h"
+#include "MidiFiles.h"
 
 class TimeInputComponent
     : public juce::GroupComponent
@@ -269,6 +270,10 @@ public:
         addAndMakeVisible(m_startButton);
         m_startButton.setButtonText("Start Render");
         m_startButton.addListener(this);
+        addAndMakeVisible(m_midiButton);
+        m_midiButton.setButtonText("Export MIDI...");
+        m_midiButton.setTooltip("Export the full arrangement as a multitrack MIDI file");
+        m_midiButton.onClick = [this] { MidiFiles::chooseExport(*this, m_evs); };
     }
 
     void paint(juce::Graphics &g) override { g.fillAll(m_evs.m_applicationState.getBackgroundColour1()); }
@@ -289,7 +294,9 @@ public:
         m_rangeGroup.setBounds(bounds.removeFromTop(240));
 
         bounds.removeFromTop(15);
-        m_startButton.setBounds(bounds.removeFromTop(25).reduced(bounds.getWidth() / 4, 0));
+        auto buttons = bounds.removeFromTop(25);
+        m_startButton.setBounds(buttons.removeFromLeft(buttons.getWidth() / 2).reduced(2, 0));
+        m_midiButton.setBounds(buttons.reduced(2, 0));
     }
 
     tracktion::TimeRange getTimeRange() const { return {m_rangeGroup.m_rangeStart.getCurrentTimePosition(), m_rangeGroup.m_rangeEnd.getCurrentTimePosition()}; }
@@ -320,5 +327,5 @@ private:
     EditViewState &m_evs;
     FileGroup m_fileGroup;
     RangeGroup m_rangeGroup;
-    juce::TextButton m_startButton;
+    juce::TextButton m_startButton, m_midiButton;
 };

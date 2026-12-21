@@ -30,6 +30,11 @@ set(CMAKE_SKIP_INSTALL_ALL_DEPENDENCY TRUE)
 add_subdirectory(../modules/tracktion_engine/modules/juce ./cmake_build_juce EXCLUDE_FROM_ALL)
 add_subdirectory(../modules/tracktion_engine/modules ./cmake_build_tracktion EXCLUDE_FROM_ALL)
 
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    include(cmake/LinuxXdnd.cmake)
+    nextstudio_fix_linux_xdnd()
+endif()
+
 if(UNIX AND NOT APPLE)
     link_libraries(atomic)
 endif()
@@ -371,6 +376,10 @@ if(BUILD_TESTING)
 
     target_sources(ClipOverwriteCommandTests PRIVATE
             ${CMAKE_CURRENT_SOURCE_DIR}/src/ClipOverwriteCommand.cpp
+            ${CMAKE_CURRENT_SOURCE_DIR}/src/MidiFileImport.cpp
+            ${CMAKE_CURRENT_SOURCE_DIR}/src/MidiFileExport.cpp
+            ${CMAKE_CURRENT_SOURCE_DIR}/src/TrackInsertion.cpp
+            ${CMAKE_CURRENT_SOURCE_DIR}/tests/MidiFileTests.cpp
             ${CMAKE_CURRENT_SOURCE_DIR}/tests/ClipOverwriteCommandTests.cpp)
 
     target_include_directories(ClipOverwriteCommandTests PRIVATE
@@ -387,6 +396,7 @@ if(BUILD_TESTING)
             JUCE_WEB_BROWSER=0
             JUCE_USE_CURL=0)
 
+    add_test(NAME MidiFileIO COMMAND ClipOverwriteCommandTests --midi-files)
     add_test(NAME ClipOverwriteCommand
             COMMAND ClipOverwriteCommandTests)
 
